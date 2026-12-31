@@ -1,3 +1,7 @@
+import { defaultShape, qualities, type Quality } from "./chordShapes";
+import { slashShapes } from "./slashChords";
+import { noteToSemitone, otherSpelling, triadNotes } from "./theory";
+
 // Chord shapes use the convention:
 //   strings: 6 entries from low E to high e
 //   each entry is the fret number, 0 = open, -1 = muted (X)
@@ -14,13 +18,48 @@ export type ChordShape = {
 
 export type Tuning = "standard" | "drop-d";
 
-export type Chord = {
+export const categories = [
+  "Major",
+  "Minor",
+  "7th",
+  "Minor 7th",
+  "Major 7th",
+  "Sus",
+  "Power",
+  "6th",
+  "9th",
+  "Dim",
+  "Aug",
+  "Slash",
+] as const;
+
+export type SlashInfo = {
+  // The chord before the slash.
+  chordName: string;
+  chordId: string;
+  chordNotes: string[];
+  // The note after the slash, which is the lowest note played.
+  bass: string;
+};
+
+type HandWrittenChord = {
   id: string;
   name: string;
-  category: "Major" | "Minor" | "7th" | "Minor 7th" | "Major 7th" | "Sus";
+  category: (typeof categories)[number];
   shape: ChordShape;
   tuning?: Tuning;
   next?: string[];
+};
+
+export type Chord = HandWrittenChord & {
+  root: string;
+  // What follows the root in the name, such as "m7". Empty for major.
+  suffix: string;
+  // The same chord under its other name, such as Db for C#.
+  alias?: string;
+  // Spelled out for search, such as "suspended 4".
+  long: string;
+  slash?: SlashInfo;
 };
 
 // String labels low → high for each supported tuning.
@@ -29,7 +68,9 @@ export const tuningLabels: Record<Tuning, [string, string, string, string, strin
   "drop-d": ["low D", "A", "D", "G", "B", "high e"],
 };
 
-export const chords: Chord[] = [
+// Hand-written shapes. They win over the generated ones below. Ids are stored in
+// saved songs, so never rename one.
+const handWritten: HandWrittenChord[] = [
   {
     id: "c-major",
     name: "C",
@@ -441,7 +482,7 @@ export const chords: Chord[] = [
     tuning: "drop-d",
     shape: {
       strings: [5, 5, 5, 0, 0, 3],
-      fingers: [1, 1, 1, 0, 0, 2],
+      fingers: [3, 3, 3, 0, 0, 1],
       barre: { fret: 5, from: 0, to: 2 },
       baseFret: 3,
     },
@@ -449,8 +490,8 @@ export const chords: Chord[] = [
   },
   {
     id: "a-major-drop-d",
-    name: "A",
-    category: "Major",
+    name: "A5",
+    category: "Power",
     tuning: "drop-d",
     shape: {
       strings: [7, 7, 7, -1, -1, -1],
@@ -461,3 +502,117 @@ export const chords: Chord[] = [
     next: ["d-major-drop-d", "d-minor-drop-d", "g-major-drop-d"],
   },
 ];
+
+const MAJOR_ROOTS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const MINOR_ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
+
+const qualityBySuffix = new Map(qualities.map((q) => [q.suffix, q]));
+const handWrittenById = new Map(handWritten.map((c) => [c.id, c]));
+
+function rootName(quality: Quality, semitone: number): string {
+  return (quality.minorSpelling ? MINOR_ROOTS : MAJOR_ROOTS)[semitone % 12];
+}
+
+function chordId(suffix: string, semitone: number): string {
+  const quality = qualityBySuffix.get(suffix)!;
+  const root = rootName(quality, semitone).toLowerCase().replace("#", "s");
+  return root + quality.idSuffix;
+}
+
+function splitName(name: string): { root: string; suffix: string } {
+  const [, root, suffix] = name.match(/^([A-G][b#]?)(.*)$/)!;
+  return { root, suffix };
+}
+
+function describe(chord: HandWrittenChord): Chord {
+  const { root, suffix } = splitName(chord.name);
+  const other = otherSpelling(root);
+  return {
+    ...chord,
+    root,
+    suffix,
+    long: qualityBySuffix.get(suffix)!.long,
+    ...(other && { alias: other + suffix }),
+  };
+}
+
+// Every quality on all twelve roots.
+const standardChords: Chord[] = qualities.flatMap((quality) =>
+  MAJOR_ROOTS.map((_, semitone) => {
+    const root = rootName(quality, semitone);
+    const id = chordId(quality.suffix, semitone);
+    return describe(
+      handWrittenById.get(id) ?? {
+        id,
+        name: root + quality.suffix,
+        category: quality.category,
+        shape: defaultShape(quality, root, semitone),
+        next: quality.next.map(([up, suffix]) => chordId(suffix, semitone + up)),
+      },
+    );
+  }),
+);
+
+const slashChords: Chord[] = slashShapes.map(([chordName, bass, shape]) => {
+  const { root, suffix } = splitName(chordName);
+  const semitone = noteToSemitone(root);
+  const parentId = chordId(suffix, semitone);
+  const other = otherSpelling(root);
+  return {
+    id: `${chordName}-over-${bass}`.toLowerCase().replace(/#/g, "s"),
+    name: `${chordName}/${bass}`,
+    category: "Slash",
+    shape,
+    root,
+    suffix,
+    long: `${qualityBySuffix.get(suffix)!.long} over ${bass}`,
+    ...(other && { alias: `${other}${suffix}/${otherSpelling(bass) ?? bass}` }),
+    slash: {
+      chordName,
+      chordId: parentId,
+      chordNotes: triadNotes(root, suffix === "m"),
+      bass,
+    },
+    next: standardChords.find((c) => c.id === parentId)!.next,
+  };
+});
+
+export const chords: Chord[] = [
+  ...standardChords,
+  ...slashChords,
+  ...handWritten.filter((c) => c.tuning === "drop-d").map(describe),
+];
+
+const normalize = (s: string) =>
+  s.toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b").replace(/\s+/g, "");
+
+// Lower is better; null means no match.
+function matchRank(chord: Chord, q: string): number | null {
+  const names = [chord.name, chord.alias ?? chord.name].map(normalize);
+  const roots = [chord.root, otherSpelling(chord.root) ?? chord.root].map(normalize);
+  if (names.includes(q)) return 0;
+  if (roots.includes(q)) return 1;
+  if (names.some((n) => n.startsWith(q) || n.replace("/", "over").startsWith(q))) return 2;
+  if (roots.some((r) => normalize(r + chord.long).startsWith(q))) return 3;
+  // One letter is a note name, so don't match it inside words.
+  if (q.length < 2) return null;
+  const words = [
+    chord.category,
+    chord.long,
+    chord.suffix,
+    chord.slash ? `/${chord.slash.bass}` : "",
+    chord.tuning === "drop-d" ? "drop d" : "",
+  ];
+  return words.some((w) => normalize(w).includes(q)) ? 4 : null;
+}
+
+// Search by name ("Bsus4", "A#m"), words ("c minor", "c over g") or type ("slash").
+export function searchChords(query: string, list: Chord[] = chords): Chord[] {
+  const q = normalize(query);
+  if (!q) return list;
+  return list
+    .map((chord) => ({ chord, rank: matchRank(chord, q) }))
+    .filter((m): m is { chord: Chord; rank: number } => m.rank !== null)
+    .sort((a, b) => a.rank - b.rank)
+    .map((m) => m.chord);
+}

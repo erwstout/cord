@@ -1,0 +1,37 @@
+// Small music-theory helpers shared by the chord library.
+
+const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+const LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+
+// Semitones above C for a note name such as "C", "F#" or "Bb".
+export function noteToSemitone(note: string): number {
+  let s = LETTER_SEMITONES[LETTERS.indexOf(note[0])];
+  for (const accidental of note.slice(1)) s += accidental === "#" ? 1 : -1;
+  return (s + 12) % 12;
+}
+
+// Spell the note `letterSteps` letters and `semitones` half-steps above `root`,
+// so the third of D comes out as F# and not Gb.
+function spellAbove(root: string, letterSteps: number, semitones: number): string {
+  const letter = LETTERS[(LETTERS.indexOf(root[0]) + letterSteps) % 7];
+  const target = (noteToSemitone(root) + semitones) % 12;
+  const diff = ((target - noteToSemitone(letter) + 18) % 12) - 6;
+  return letter + (diff >= 0 ? "#".repeat(diff) : "b".repeat(-diff));
+}
+
+export function triadNotes(root: string, minor: boolean): [string, string, string] {
+  return [root, spellAbove(root, 2, minor ? 3 : 4), spellAbove(root, 4, 7)];
+}
+
+const ENHARMONIC: Record<string, string> = {
+  "C#": "Db", Db: "C#",
+  "D#": "Eb", Eb: "D#",
+  "F#": "Gb", Gb: "F#",
+  "G#": "Ab", Ab: "G#",
+  "A#": "Bb", Bb: "A#",
+};
+
+// The other common name for the same pitch, if it has one (C# and Db).
+export function otherSpelling(note: string): string | undefined {
+  return ENHARMONIC[note];
+}
