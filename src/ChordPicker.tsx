@@ -2,7 +2,7 @@ import { Box, Button, Dialog, Stack, Typography } from "@buschschwick/uac-ui";
 import { BrowserResults, BrowserRoots, BrowserSearch } from "./ChordBrowser";
 import { useChordBrowser } from "./useChordBrowser";
 import { chordNameById } from "./songs";
-import { TAP } from "./ui";
+import { MUTED, TAP } from "./ui";
 
 type Props = {
   /** Section being filled, and what it holds so far. */
@@ -37,7 +37,7 @@ export default function ChordPicker({ label, chordIds, onPick, onUndo, onClose }
       <Box sx={{ p: 2, borderBottom: "2px solid #fff" }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: 12, color: "rgba(255,255,255,0.7)" }} noWrap>
+            <Typography sx={{ fontSize: 12, color: MUTED }} noWrap>
               add to {name}
             </Typography>
             <Typography aria-live="polite" noWrap sx={{ fontSize: 18, fontWeight: 600, direction: "rtl", textAlign: "left" }}>

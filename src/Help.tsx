@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { Box, Modal, Stack, Typography } from "@buschschwick/uac-ui";
+import Cell from "./Cell";
 import { helpSections, type Term } from "./glossary";
-import { TAP, cellSx } from "./ui";
+import { LINE, TAP } from "./ui";
 
 const textSx = { fontSize: 14, lineHeight: 1.5 } as const;
 
@@ -16,14 +17,12 @@ export function HelpLabel({ term, children }: { term: Term; children: ReactNode 
     <Box sx={{ mb: 0.5 }}>
       <Box sx={{ display: "flex", alignItems: "center" }}>
         <Typography sx={{ fontSize: 14 }}>{children}</Typography>
-        <Box
-          component="button"
-          type="button"
+        <Cell
           aria-label={`What is ${term.name}?`}
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
-          sx={{ ...cellSx(false), width: TAP, p: 0, display: "grid", placeItems: "center" }}
+          sx={{ width: TAP, p: 0, display: "grid", placeItems: "center" }}
         >
           <Box
             component="span"
@@ -40,7 +39,7 @@ export function HelpLabel({ term, children }: { term: Term; children: ReactNode 
           >
             ?
           </Box>
-        </Box>
+        </Cell>
       </Box>
       <Box id={id} role="status">
         {open && (
@@ -65,7 +64,7 @@ export function HelpModal({ page, open, onClose }: { page: string; open: boolean
             {s.note && <Typography sx={{ ...textSx, mt: 1.5 }}>{s.note}</Typography>}
             <Box component="dl" sx={{ m: 0 }}>
               {s.terms.map((t) => (
-                <Box key={t.name} sx={{ py: 1.5, borderBottom: "1px solid rgba(255,255,255,0.3)" }}>
+                <Box key={t.name} sx={{ py: 1.5, borderBottom: `1px solid ${LINE}` }}>
                   <Typography component="dt" sx={{ fontSize: 14, fontWeight: 700 }}>{t.name}</Typography>
                   <Typography component="dd" sx={{ ...textSx, m: 0, mt: 0.5 }}>{t.text}</Typography>
                 </Box>

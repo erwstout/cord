@@ -23,15 +23,28 @@ export function triadNotes(root: string, minor: boolean): [string, string, strin
   return [root, spellAbove(root, 2, minor ? 3 : 4), spellAbove(root, 4, 7)];
 }
 
-const ENHARMONIC: Record<string, string> = {
-  "C#": "Db", Db: "C#",
-  "D#": "Eb", Eb: "D#",
-  "F#": "Gb", Gb: "F#",
-  "G#": "Ab", Ab: "G#",
-  "A#": "Bb", Bb: "A#",
-};
+/** The twelve roots in keyboard order. Black keys carry both spellings. */
+export const ROOTS = [
+  { sharp: "C" },
+  { sharp: "C#", flat: "Db" },
+  { sharp: "D" },
+  { sharp: "D#", flat: "Eb" },
+  { sharp: "E" },
+  { sharp: "F" },
+  { sharp: "F#", flat: "Gb" },
+  { sharp: "G" },
+  { sharp: "G#", flat: "Ab" },
+  { sharp: "A" },
+  { sharp: "A#", flat: "Bb" },
+  { sharp: "B" },
+] as const satisfies readonly { sharp: string; flat?: string }[];
 
 // The other common name for the same pitch, if it has one (C# and Db).
 export function otherSpelling(note: string): string | undefined {
-  return ENHARMONIC[note];
+  for (const root of ROOTS) {
+    if (!("flat" in root)) continue;
+    if (note === root.sharp) return root.flat;
+    if (note === root.flat) return root.sharp;
+  }
+  return undefined;
 }

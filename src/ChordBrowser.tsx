@@ -1,9 +1,10 @@
 import { Box, Input, Stack, Typography } from "@buschschwick/uac-ui";
 import type { Chord, Tuning } from "./chords";
 import type { ChordBrowserState } from "./useChordBrowser";
+import Cell from "./Cell";
 import ChordDiagram from "./ChordDiagram";
 import RootGrid from "./RootGrid";
-import { RULED_GRID_SX, TAP, cellSx } from "./ui";
+import { LINE, RULED_GRID_SX, TAP } from "./ui";
 
 /** Search and tuning. Tuning is one or the other: a guitar is only in one. */
 export function BrowserSearch({
@@ -29,18 +30,16 @@ export function BrowserSearch({
           "& input": { height: TAP, boxSizing: "border-box", fontSize: 16 },
         }}
       />
-      <Box
-        component="button"
-        type="button"
-        aria-pressed={dropD}
+      <Cell
+        selected={dropD}
         onClick={() => {
           const next: Tuning = dropD ? "standard" : "drop-d";
           onTuning?.(browser.setTuning(next), next);
         }}
-        sx={{ ...cellSx(dropD), border: "1px solid rgba(255,255,255,0.3)", px: 1.5, fontSize: 13, whiteSpace: "nowrap" }}
+        sx={{ border: `1px solid ${LINE}`, px: 1.5, fontSize: 13, whiteSpace: "nowrap" }}
       >
         drop D
-      </Box>
+      </Cell>
     </Stack>
   );
 }
@@ -91,14 +90,12 @@ export function BrowserResults({
       }}
     >
       {browser.results.map((c) => (
-        <Box
+        <Cell
           key={c.id}
-          component="button"
-          type="button"
-          aria-pressed={selectedId === undefined ? undefined : c.id === selectedId}
+          selected={selectedId === undefined ? undefined : c.id === selectedId}
           aria-label={`${c.name}, ${c.category}`}
           onClick={() => onPick(c)}
-          sx={{ ...cellSx(c.id === selectedId), p: 1, textAlign: "left" }}
+          sx={{ p: 1, textAlign: "left" }}
         >
           <Box
             component="span"
@@ -112,7 +109,7 @@ export function BrowserResults({
           <Box component="span" sx={{ display: "block", maxWidth: 120, mx: "auto", mt: 0.5 }}>
             <ChordDiagram shape={c.shape} size="100%" showFingers={false} />
           </Box>
-        </Box>
+        </Cell>
       ))}
     </Box>
   );

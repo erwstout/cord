@@ -1,21 +1,7 @@
 import type { Chord } from "./chords";
 import { noteToSemitone } from "./theory";
 
-/** The twelve roots in keyboard order. Black keys carry both spellings. */
-export const ROOTS = [
-  { sharp: "C" },
-  { sharp: "C#", flat: "Db" },
-  { sharp: "D" },
-  { sharp: "D#", flat: "Eb" },
-  { sharp: "E" },
-  { sharp: "F" },
-  { sharp: "F#", flat: "Gb" },
-  { sharp: "G" },
-  { sharp: "G#", flat: "Ab" },
-  { sharp: "A" },
-  { sharp: "A#", flat: "Bb" },
-  { sharp: "B" },
-] as const satisfies readonly { sharp: string; flat?: string }[];
+export { ROOTS } from "./theory";
 
 /** Index into ROOTS, so C# and Db land on the same key. */
 export function rootOf(chord: Chord): number {

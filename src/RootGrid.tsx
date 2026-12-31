@@ -1,6 +1,7 @@
 import { Box } from "@buschschwick/uac-ui";
+import Cell from "./Cell";
 import { ROOTS } from "./roots";
-import { RULED_GRID_SX, cellSx } from "./ui";
+import { RULED_GRID_SX } from "./ui";
 
 type Props = {
   value: number | null;
@@ -17,15 +18,13 @@ export default function RootGrid({ value, onChange, available }: Props) {
       sx={{ ...RULED_GRID_SX, gridTemplateColumns: "repeat(6, minmax(0, 1fr))" }}
     >
       {ROOTS.map((r, i) => (
-        <Box
+        <Cell
           key={r.sharp}
-          component="button"
-          type="button"
-          aria-pressed={value === i}
+          selected={value === i}
           aria-label={"flat" in r ? `${r.sharp} or ${r.flat}` : r.sharp}
           disabled={available ? !available.has(i) : false}
           onClick={() => onChange(i)}
-          sx={{ ...cellSx(value === i), px: 0, py: 0, lineHeight: 1.15, fontSize: 16, fontWeight: 600 }}
+          sx={{ px: 0, py: 0, lineHeight: 1.15, fontSize: 16, fontWeight: 600 }}
         >
           {r.sharp}
           {"flat" in r && (
@@ -33,7 +32,7 @@ export default function RootGrid({ value, onChange, available }: Props) {
               {r.flat}
             </Box>
           )}
-        </Box>
+        </Cell>
       ))}
     </Box>
   );

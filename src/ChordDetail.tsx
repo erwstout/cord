@@ -2,9 +2,10 @@ import { useMemo, useState } from "react";
 import { Box, Typography } from "@buschschwick/uac-ui";
 import { chords, tuningLabels, type Chord, type ChordShape } from "./chords";
 import { getVariations } from "./chordVariations";
+import Cell from "./Cell";
 import ChordDiagram from "./ChordDiagram";
 import SlashChordNote from "./SlashChordNote";
-import { RULED_GRID_SX, cellSx } from "./ui";
+import { MUTED, RULED_GRID_SX, TAP } from "./ui";
 
 type Props = {
   chord: Chord;
@@ -25,13 +26,10 @@ function positionName(shape: ChordShape): string {
 }
 
 /** One chord, big: its name, how to finger it, and where else it can be played. */
-export default function ChordDetail(props: Props) {
-  // Remount per chord so the position always starts at the main shape.
-  return <Detail key={props.chord.id} {...props} />;
-}
-
-function Detail({ chord, onSelect }: Props) {
-  const [position, setPosition] = useState(0);
+export default function ChordDetail({ chord, onSelect }: Props) {
+  // Tied to the chord, so a new one starts at its main shape.
+  const [picked, setPicked] = useState({ chordId: chord.id, position: 0 });
+  const position = picked.chordId === chord.id ? picked.position : 0;
   const shapes = useMemo(
     () => [
       chord.shape,
@@ -44,7 +42,7 @@ function Detail({ chord, onSelect }: Props) {
   const next = (chord.next ?? [])
     .map((id) => chords.find((c) => c.id === id))
     .filter((c): c is Chord => Boolean(c));
-  const small = { fontSize: 12, color: "rgba(255,255,255,0.7)" } as const;
+  const small = { fontSize: 12, color: MUTED } as const;
 
   return (
     <Box
@@ -97,16 +95,14 @@ function Detail({ chord, onSelect }: Props) {
             }}
           >
             {shapes.map((s, i) => (
-              <Box
+              <Cell
                 key={i}
-                component="button"
-                type="button"
-                aria-pressed={i === position}
-                onClick={() => setPosition(i)}
-                sx={{ ...cellSx(i === position), minHeight: { xs: 36, sm: 44 }, fontSize: 13 }}
+                selected={i === position}
+                onClick={() => setPicked({ chordId: chord.id, position: i })}
+                sx={{ minHeight: { xs: 36, sm: TAP }, fontSize: 13 }}
               >
                 {positionName(s)}
-              </Box>
+              </Cell>
             ))}
           </Box>
         )}
@@ -125,15 +121,13 @@ function Detail({ chord, onSelect }: Props) {
             sx={{ ...RULED_GRID_SX, flex: 1, gridTemplateColumns: `repeat(${Math.min(next.length, 4)}, minmax(0, 1fr))` }}
           >
             {next.map((c) => (
-              <Box
+              <Cell
                 key={c.id}
-                component="button"
-                type="button"
                 onClick={() => onSelect(c)}
-                sx={{ ...cellSx(false), px: 0.5, fontSize: 14 }}
+                sx={{ px: 0.5, fontSize: 14 }}
               >
                 {c.name}
-              </Box>
+              </Cell>
             ))}
           </Box>
         </Box>

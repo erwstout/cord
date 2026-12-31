@@ -3,6 +3,12 @@
 /** Comfortable minimum height for anything you tap. */
 export const TAP = 44;
 
+/** Thin rules between cells. */
+export const LINE = "rgba(255,255,255,0.3)";
+
+/** Secondary text on black. */
+export const MUTED = "rgba(255,255,255,0.7)";
+
 /** Height of the phone tab bar, before the home-indicator inset. */
 export const NAV_HEIGHT = 56;
 
@@ -30,7 +36,7 @@ export const STICKY_PANE_SX = {
 export const RULED_GRID_SX = {
   display: "grid",
   gap: "1px",
-  "& > *": { outline: "1px solid", outlineColor: "rgba(255,255,255,0.3)" },
+  "& > *": { outline: "1px solid", outlineColor: LINE },
 } as const;
 
 /** Unstyled button base for cells; `selected` inverts to solid white. */
