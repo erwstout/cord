@@ -2,13 +2,13 @@ import { useState, type ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Box, IconButton, Input, Modal, Stack, Typography } from "@buschschwick/uac-ui";
-import { chords, type Chord } from "./chords";
+import { findChord, type Chord } from "./chords";
+import type { Section } from "./documents";
+import Cell from "./Cell";
 import ChordDetail from "./ChordDetail";
 import ChordDiagram from "./ChordDiagram";
 import ChordPicker from "./ChordPicker";
-import { RULED_GRID_SX, TAP, cellSx } from "./ui";
-
-export type Section = { id: string; label: string; chordIds: string[] };
+import { RULED_GRID_SX, TAP } from "./ui";
 
 type Props<S extends Section> = {
   section: S;
@@ -46,7 +46,14 @@ export default function SectionRow<S extends Section>({
     disabled: !editing,
   });
   const [picking, setPicking] = useState(false);
+  // The chord stays while the window fades out, so it doesn't go blank.
   const [shown, setShown] = useState<Chord | null>(null);
+  const [showing, setShowing] = useState(false);
+
+  const show = (chord: Chord) => {
+    setShown(chord);
+    setShowing(true);
+  };
 
   const setChords = (chordIds: string[]) => onChange({ ...section, chordIds });
   const wide = gutter && !editing;
@@ -117,22 +124,20 @@ export default function SectionRow<S extends Section>({
         }}
       >
         {section.chordIds.map((id, i) => {
-          const saved = chords.find((c) => c.id === id);
+          const saved = findChord(id);
           const chord = saved && voice(saved);
           const name = chord?.name ?? id;
           return (
-            <Box
+            <Cell
               key={`${id}-${i}`}
-              component="button"
-              type="button"
               disabled={!editing && !chord}
               aria-label={editing ? `Remove ${name}` : `Show ${name}`}
               onClick={() =>
                 editing
                   ? setChords(section.chordIds.filter((_, j) => j !== i))
-                  : chord && setShown(chord)
+                  : chord && show(chord)
               }
-              sx={{ ...cellSx(false), position: "relative", minHeight: 64, p: 1 }}
+              sx={{ position: "relative", minHeight: 64, p: 1 }}
             >
               <Box
                 component="span"
@@ -150,24 +155,21 @@ export default function SectionRow<S extends Section>({
                   ×
                 </Box>
               )}
-            </Box>
+            </Cell>
           );
         })}
         {(editing || section.chordIds.length === 0) && (
-          <Box
-            component="button"
-            type="button"
+          <Cell
             onClick={() => setPicking(true)}
             aria-label={`Add chords to ${section.label || "section"}`}
             sx={{
-              ...cellSx(false),
               minHeight: 64,
               fontSize: 14,
               gridColumn: section.chordIds.length === 0 ? "1 / -1" : undefined,
             }}
           >
             {section.chordIds.length === 0 ? "+ add chords" : "+"}
-          </Box>
+          </Cell>
         )}
       </Box>
 
@@ -180,7 +182,7 @@ export default function SectionRow<S extends Section>({
           onClose={() => setPicking(false)}
         />
       )}
-      <Modal open={shown != null} onClose={() => setShown(null)} title="how to play" maxWidth="xs" fullWidth>
+      <Modal open={showing} onClose={() => setShowing(false)} title="how to play" maxWidth="xs" fullWidth>
         {shown && <ChordDetail chord={shown} />}
       </Modal>
     </Box>

@@ -1,7 +1,7 @@
 import { Box, Button, Dialog, Stack, Typography } from "@buschschwick/uac-ui";
 import { BrowserResults, BrowserRoots, BrowserSearch } from "./ChordBrowser";
 import { useChordBrowser } from "./useChordBrowser";
-import { chordNameById } from "./songs";
+import { chordNameById } from "./chords";
 import { MUTED, TAP } from "./ui";
 
 type Props = {

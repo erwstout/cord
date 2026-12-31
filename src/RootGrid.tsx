@@ -1,6 +1,6 @@
 import { Box } from "@buschschwick/uac-ui";
 import Cell from "./Cell";
-import { ROOTS } from "./roots";
+import { ROOTS } from "./theory";
 import { RULED_GRID_SX } from "./ui";
 
 type Props = {

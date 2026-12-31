@@ -1,9 +1,32 @@
 import type { Chord, ChordShape } from "./chords";
+import type { Note } from "./theory";
+
+/** What follows the root in a chord name. Empty for major. */
+export type Suffix =
+  | ""
+  | "m"
+  | "7"
+  | "m7"
+  | "maj7"
+  | "sus2"
+  | "sus4"
+  | "7sus4"
+  | "5"
+  | "6"
+  | "m6"
+  | "9"
+  | "maj9"
+  | "m9"
+  | "add9"
+  | "dim"
+  | "dim7"
+  | "m7b5"
+  | "aug";
 
 // A chord quality: what follows the root in the name, and how to play it.
 export type Quality = {
   // What follows the root in the chord name ("" for major).
-  suffix: string;
+  suffix: Suffix;
   // What follows the root in the id.
   idSuffix: string;
   // Spelled out, for search ("b suspended 4").
@@ -18,9 +41,9 @@ export type Quality = {
   // Movable shapes: frets relative to the root fret, low E to high e.
   forms: MovableForm[];
   // Open-position shapes that beat a movable one, by root.
-  open?: Record<string, ChordShape>;
+  open?: Partial<Record<Note, ChordShape>>;
   // Chords that often follow: [semitones above the root, quality suffix].
-  next: [number, string][];
+  next: [number, Suffix][];
 };
 
 export type MovableForm = {
@@ -336,30 +359,35 @@ export const qualities: Quality[] = [
   },
 ];
 
-export type PlacedForm = { name: MovableForm["name"]; shape: ChordShape };
+const qualityBySuffix = new Map(qualities.map((q) => [q.suffix, q]));
+
+export const isSuffix = (s: string): s is Suffix => qualityBySuffix.has(s as Suffix);
+
+export function qualityOf(suffix: Suffix): Quality {
+  const quality = qualityBySuffix.get(suffix);
+  if (!quality) throw new Error(`No chord type "${suffix}"`);
+  return quality;
+}
 
 // Every movable shape for this chord that needs no open strings.
-export function movableShapes({ forms }: Pick<Quality, "forms">, rootSemitone: number): PlacedForm[] {
-  const placed: PlacedForm[] = [];
+export function movableShapes({ forms }: Pick<Quality, "forms">, rootSemitone: number): ChordShape[] {
+  const placed: ChordShape[] = [];
   for (const f of forms) {
     const rootFret = (rootSemitone - OPEN_STRING[f.name] + 12) % 12;
     const strings = f.strings.map((o) => (o === null ? -1 : rootFret + o));
     const lowest = Math.min(...strings.filter((_, i) => f.strings[i] !== null));
     if (lowest < 1) continue;
     placed.push({
-      name: f.name,
-      shape: {
-        strings,
-        fingers: f.fingers,
-        baseFret: lowest,
-        ...(f.barre && {
-          barre: {
-            fret: rootFret + (f.barre.offset ?? 0),
-            from: f.barre.from,
-            to: f.barre.to,
-          },
-        }),
-      },
+      strings,
+      fingers: f.fingers,
+      baseFret: lowest,
+      ...(f.barre && {
+        barre: {
+          fret: rootFret + (f.barre.offset ?? 0),
+          from: f.barre.from,
+          to: f.barre.to,
+        },
+      }),
     });
   }
   return placed;
@@ -368,14 +396,14 @@ export function movableShapes({ forms }: Pick<Quality, "forms">, rootSemitone: n
 // The shape to show first: open position if there is one, else nearest the nut.
 export function defaultShape(
   quality: Pick<Quality, "forms" | "open">,
-  root: string,
+  root: Note,
   rootSemitone: number,
 ): ChordShape {
   const open = quality.open?.[root];
   if (open) return open;
   const [best] = movableShapes(quality, rootSemitone).sort(
-    (a, b) => Math.max(...a.shape.strings) - Math.max(...b.shape.strings),
+    (a, b) => Math.max(...a.strings) - Math.max(...b.strings),
   );
   if (!best) throw new Error(`No shape for ${root}`);
-  return { ...best.shape, baseFret: undefined, ...baseFretFor(best.shape.strings) };
+  return { ...best, baseFret: undefined, ...baseFretFor(best.strings) };
 }

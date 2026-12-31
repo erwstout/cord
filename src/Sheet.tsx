@@ -24,9 +24,9 @@ import {
   Stack,
   Typography,
 } from "@buschschwick/uac-ui";
-import SectionRow, { type Section } from "./SectionRow";
+import SectionRow from "./SectionRow";
 import type { Chord } from "./chords";
-import { newId } from "./songs";
+import { newId, type Section } from "./documents";
 import { TAP } from "./ui";
 
 type Doc<S extends Section> = { title: string; blocks: S[] };
@@ -86,7 +86,7 @@ export default function Sheet<S extends Section, D extends Doc<S>>({
 
   const duplicate = (i: number) => {
     const source = doc.blocks[i];
-    const copy = { ...source, id: newId(), label: `${source.label} copy`, chordIds: [...source.chordIds] };
+    const copy = { ...source, id: newId(), label: `${source.label} copy`.trim(), chordIds: [...source.chordIds] };
     setBlocks([...doc.blocks.slice(0, i + 1), copy, ...doc.blocks.slice(i + 1)]);
   };
 

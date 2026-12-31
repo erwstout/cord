@@ -1,5 +1,5 @@
 import { Button, Typography } from "@buschschwick/uac-ui";
-import { chords, type Chord, type SlashInfo } from "./chords";
+import { findChord, type Chord, type SlashInfo } from "./chords";
 import { TAP } from "./ui";
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
 export default function SlashChordNote({ slash, onSelect }: Props) {
   const { chordName, chordId, chordNotes, bass } = slash;
   const notes = `${chordNotes.slice(0, -1).join(", ")} and ${chordNotes[chordNotes.length - 1]}`;
-  const plain = chords.find((c) => c.id === chordId);
+  const plain = findChord(chordId);
 
   return (
     <>

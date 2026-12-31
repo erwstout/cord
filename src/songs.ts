@@ -1,4 +1,3 @@
-import { chords } from "./chords";
 import {
   downloadDocument,
   isRecord,
@@ -8,8 +7,6 @@ import {
   saveDocument,
   type Section,
 } from "./documents";
-
-export { newId };
 
 export type SongBlock = Section;
 
@@ -41,7 +38,3 @@ export const loadSong = (): SongCollection =>
 export const saveSong = (song: SongCollection): void => saveDocument(STORAGE_KEY, song);
 
 export const exportSong = (song: SongCollection): void => downloadDocument(song, "song");
-
-export function chordNameById(id: string): string {
-  return chords.find((c) => c.id === id)?.name ?? id;
-}

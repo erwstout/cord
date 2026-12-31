@@ -3,26 +3,26 @@ import { Box, Button, Modal, Stack, Typography } from "@buschschwick/uac-ui";
 import Sheet from "./Sheet";
 import RootGrid from "./RootGrid";
 import ModifiersPanel from "./ProgressionModifiers";
+import Cell from "./Cell";
 import { invert } from "./inversions";
-import { ROOTS } from "./roots";
 import {
   emptyProgression,
   exportProgression,
   generateProgression,
-  getBlockModifiers,
   loadProgression,
-  newId,
+  newBlock,
+  resolveModifiers,
   saveProgression,
   validateCollection,
   vibeLabels,
+  vibeTempo,
+  vibes,
   type ProgressionBlock,
   type ProgressionCollection,
   type ProgressionModifiers,
   type VibeType,
 } from "./progressions";
-import { RULED_GRID_SX, STICKY_PANE_SX, TAP, TWO_PANE_SX, cellSx } from "./ui";
-
-const vibes = Object.keys(vibeLabels) as VibeType[];
+import { RULED_GRID_SX, STICKY_PANE_SX, TAP, TWO_PANE_SX } from "./ui";
 
 function summary(m: ProgressionModifiers): string {
   return [
@@ -38,12 +38,10 @@ const labelSx = { fontSize: 14, fontWeight: 600, mb: 1 } as const;
 
 /** Choose a vibe and a key, then generate chords into a section. */
 export default function Progressions() {
-  const [progression, setProgression] = useState(
-    () => loadProgression() ?? emptyProgression("post-rock"),
-  );
-  const [root, setRoot] = useState(0);
+  const [progression, setProgression] = useState(loadProgression);
   // "all" for the progression-wide settings, or a section id.
-  const [settingsFor, setSettingsFor] = useState<string | null>(null);
+  const [settingsFor, setSettingsFor] = useState("all");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     saveProgression(progression);
@@ -55,9 +53,12 @@ export default function Progressions() {
       blocks: p.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)),
     }));
 
-  const generate = (id: string) => {
-    const chordIds = generateProgression(progression.vibe, ROOTS[root].sharp);
-    if (chordIds.length > 0) updateBlock(id, { chordIds });
+  const generate = (id: string) =>
+    updateBlock(id, { chordIds: generateProgression(progression.vibe, progression.root) });
+
+  const openSettings = (target: string) => {
+    setSettingsFor(target);
+    setSettingsOpen(true);
   };
 
   // A new vibe brings its usual tempo but keeps the sections already written.
@@ -65,10 +66,10 @@ export default function Progressions() {
     setProgression((p) => ({
       ...p,
       vibe,
-      defaults: { ...p.defaults, tempo: emptyProgression(vibe).defaults.tempo },
+      defaults: { ...p.defaults, tempo: vibeTempo[vibe] },
     }));
 
-  const defaults = getBlockModifiers({ id: "", label: "", chordIds: [], modifiers: {} }, progression.defaults);
+  const defaults = resolveModifiers(progression.defaults);
   const settingsBlock = progression.blocks.find((b) => b.id === settingsFor);
 
   return (
@@ -82,14 +83,11 @@ export default function Progressions() {
             sx={{ ...RULED_GRID_SX, gridTemplateColumns: { xs: "repeat(6, minmax(0, 1fr))", sm: "minmax(0, 1fr)" } }}
           >
             {vibes.map((v, i) => (
-              <Box
+              <Cell
                 key={v}
-                component="button"
-                type="button"
-                aria-pressed={v === progression.vibe}
+                selected={v === progression.vibe}
                 onClick={() => changeVibe(v)}
                 sx={{
-                  ...cellSx(v === progression.vibe),
                   // Phone: three over two. iPad: a list with moods.
                   gridColumn: { xs: i < 3 ? "span 2" : "span 3", sm: "auto" },
                   px: { xs: 0.5, sm: 1.5 },
@@ -103,16 +101,16 @@ export default function Progressions() {
                 <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, fontSize: 12, opacity: 0.7 }}>
                   {vibeLabels[v].mood.toLowerCase()}
                 </Box>
-              </Box>
+              </Cell>
             ))}
           </Box>
         </Box>
         <Box>
           <Typography component="h2" sx={labelSx}>key</Typography>
-          <RootGrid value={root} onChange={setRoot} />
+          <RootGrid value={progression.root} onChange={(root) => setProgression((p) => ({ ...p, root }))} />
         </Box>
         <Button
-          onClick={() => setSettingsFor("all")}
+          onClick={() => openSettings("all")}
           sx={{ minHeight: TAP, justifyContent: "space-between", gap: 1, textAlign: "left" }}
         >
           <span>{summary(defaults)}</span>
@@ -124,34 +122,34 @@ export default function Progressions() {
         noun="progression"
         doc={progression}
         onChange={setProgression}
-        newSection={() => ({ id: newId(), label: "Section", chordIds: [], modifiers: {} })}
+        newSection={newBlock}
         validate={validateCollection}
         onExport={() => exportProgression(progression)}
-        onReset={() => setProgression(emptyProgression(progression.vibe))}
+        onReset={() => setProgression(emptyProgression(progression.vibe, progression.root))}
         sectionAction={(b) => (
           <Button variant="contained" onClick={() => generate(b.id)} sx={{ minHeight: TAP, px: 2, fontSize: 14 }}>
             {b.chordIds.length ? "regenerate" : "generate"}
           </Button>
         )}
-        sectionVoice={(b, chord) => invert(chord, getBlockModifiers(b, progression.defaults).inversionMode)}
+        sectionVoice={(b, chord) => invert(chord, resolveModifiers(progression.defaults, b.modifiers).inversionMode)}
         sectionNote={(b, editing) => {
           const own = Object.keys(b.modifiers).length > 0;
           if (!own && !editing) return null;
           return (
             <Button
               variant="text"
-              onClick={() => setSettingsFor(b.id)}
+              onClick={() => openSettings(b.id)}
               sx={{ minHeight: TAP, px: 0, textAlign: "left" }}
             >
-              {own ? summary(getBlockModifiers(b, progression.defaults)) : "give this section its own settings"}
+              {own ? summary(resolveModifiers(progression.defaults, b.modifiers)) : "give this section its own settings"}
             </Button>
           );
         }}
       />
 
       <Modal
-        open={settingsFor === "all" || settingsBlock != null}
-        onClose={() => setSettingsFor(null)}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
         title={settingsBlock ? `${settingsBlock.label || "section"} settings` : "settings for every section"}
         maxWidth="sm"
         fullWidth

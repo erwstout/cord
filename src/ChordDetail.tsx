@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Box, Typography } from "@buschschwick/uac-ui";
-import { chords, tuningLabels, type Chord, type ChordShape } from "./chords";
+import { findChord, tuningLabels, type Chord, type ChordShape } from "./chords";
 import { getVariations } from "./chordVariations";
 import Cell from "./Cell";
 import ChordDiagram from "./ChordDiagram";
@@ -33,15 +33,13 @@ export default function ChordDetail({ chord, onSelect }: Props) {
   const shapes = useMemo(
     () => [
       chord.shape,
-      ...getVariations(chord)
-        .map((v) => v.shape)
-        .sort((a, b) => lowestFret(a) - lowestFret(b)),
+      ...getVariations(chord).sort((a, b) => lowestFret(a) - lowestFret(b)),
     ],
     [chord],
   );
   const next = (chord.next ?? [])
-    .map((id) => chords.find((c) => c.id === id))
-    .filter((c): c is Chord => Boolean(c));
+    .map(findChord)
+    .filter((c) => c !== undefined);
   const small = { fontSize: 12, color: MUTED } as const;
 
   return (

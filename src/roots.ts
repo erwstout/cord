@@ -1,8 +1,6 @@
 import type { Chord } from "./chords";
 import { noteToSemitone } from "./theory";
 
-export { ROOTS } from "./theory";
-
 /** Index into ROOTS, so C# and Db land on the same key. */
 export function rootOf(chord: Chord): number {
   return noteToSemitone(chord.root);

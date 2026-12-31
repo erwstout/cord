@@ -1,5 +1,5 @@
 import { chords, makeSlashChord, type Chord } from "./chords";
-import { defaultShape, form, qualities, shape, type Quality } from "./chordShapes";
+import { defaultShape, form, qualityOf, shape, type Quality, type Suffix } from "./chordShapes";
 import type { InversionMode } from "./progressions";
 import { noteToSemitone, stackedNotes } from "./theory";
 
@@ -10,7 +10,7 @@ const X = null;
 
 // Major and minor inversions are in the chord library as slash chords. These are
 // the sevenths. Every shape has all four notes, and the bass is its lowest.
-const seventhShapes: Record<string, Record<Inversion, Shapes>> = {
+const seventhShapes: Partial<Record<Suffix, Record<Inversion, Shapes>>> = {
   "7": {
     first: {
       forms: [
@@ -101,10 +101,8 @@ const cache = new Map<string, Chord>();
  */
 export function invert(chord: Chord, mode: InversionMode): Chord {
   if ((mode !== "first" && mode !== "second") || chord.slash || chord.tuning) return chord;
-  const quality = qualities.find((q) => q.suffix === chord.suffix);
-  if (!quality) return chord;
 
-  const notes = stackedNotes(chord.root, quality.intervals);
+  const notes = stackedNotes(chord.root, qualityOf(chord.suffix).intervals);
   const bass = notes[mode === "first" ? 1 : 2];
   const name = `${chord.name}/${bass}`;
 

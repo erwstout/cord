@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Sheet from "./Sheet";
-import { emptySong, exportSong, loadSong, newId, saveSong, validateCollection, type SongBlock, type SongCollection } from "./songs";
+import { newId } from "./documents";
+import { emptySong, exportSong, loadSong, saveSong, validateCollection, type SongBlock, type SongCollection } from "./songs";
 
 export default function Songs() {
   const [song, setSong] = useState(loadSong);

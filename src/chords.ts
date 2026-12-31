@@ -1,6 +1,6 @@
-import { defaultShape, qualities, type Quality } from "./chordShapes";
+import { defaultShape, isSuffix, qualities, qualityOf, type Quality, type Suffix } from "./chordShapes";
 import { slashShapes } from "./slashChords";
-import { noteToSemitone, otherSpelling, stackedNotes } from "./theory";
+import { noteToSemitone, otherSpelling, stackedNotes, type Note } from "./theory";
 
 // Chord shapes use the convention:
 //   strings: 6 entries from low E to high e
@@ -37,9 +37,9 @@ export type SlashInfo = {
   // The chord before the slash.
   chordName: string;
   chordId: string;
-  chordNotes: string[];
+  chordNotes: Note[];
   // The note after the slash, which is the lowest note played.
-  bass: string;
+  bass: Note;
 };
 
 type HandWrittenChord = {
@@ -52,9 +52,9 @@ type HandWrittenChord = {
 };
 
 export type Chord = HandWrittenChord & {
-  root: string;
+  root: Note;
   // What follows the root in the name, such as "m7". Empty for major.
-  suffix: string;
+  suffix: Suffix;
   // The same chord under its other name, such as Db for C#.
   alias?: string;
   // Spelled out for search, such as "suspended 4".
@@ -503,25 +503,26 @@ const handWritten: HandWrittenChord[] = [
   },
 ];
 
-const MAJOR_ROOTS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-const MINOR_ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
+const MAJOR_ROOTS: Note[] = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const MINOR_ROOTS: Note[] = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
 
-const qualityBySuffix = new Map(qualities.map((q) => [q.suffix, q]));
 const handWrittenById = new Map(handWritten.map((c) => [c.id, c]));
 
-function rootName(quality: Quality, semitone: number): string {
+function rootName(quality: Quality, semitone: number): Note {
   return (quality.minorSpelling ? MINOR_ROOTS : MAJOR_ROOTS)[semitone % 12];
 }
 
-function chordId(suffix: string, semitone: number): string {
-  const quality = qualityBySuffix.get(suffix)!;
+/** The id of the standard-tuning chord `semitone` half-steps above C. */
+export function chordId(suffix: Suffix, semitone: number): string {
+  const quality = qualityOf(suffix);
   const root = rootName(quality, semitone).toLowerCase().replace("#", "s");
   return root + quality.idSuffix;
 }
 
-function splitName(name: string): { root: string; suffix: string } {
-  const [, root, suffix] = name.match(/^([A-G][b#]?)(.*)$/)!;
-  return { root, suffix };
+function splitName(name: string): { root: Note; suffix: Suffix } {
+  const [, root, suffix] = name.match(/^([A-G][b#]?)(.*)$/) ?? [];
+  if (!root || !isSuffix(suffix)) throw new Error(`Unknown chord name "${name}"`);
+  return { root: root as Note, suffix };
 }
 
 function describe(chord: HandWrittenChord): Chord {
@@ -531,7 +532,7 @@ function describe(chord: HandWrittenChord): Chord {
     ...chord,
     root,
     suffix,
-    long: qualityBySuffix.get(suffix)!.long,
+    long: qualityOf(suffix).long,
     ...(other && { alias: other + suffix }),
   };
 }
@@ -554,9 +555,9 @@ const standardChords: Chord[] = qualities.flatMap((quality) =>
 );
 
 /** The chord named `chordName` with `bass` as its lowest note. */
-export function makeSlashChord(chordName: string, bass: string, shape: ChordShape): Chord {
+export function makeSlashChord(chordName: string, bass: Note, shape: ChordShape): Chord {
   const { root, suffix } = splitName(chordName);
-  const quality = qualityBySuffix.get(suffix)!;
+  const quality = qualityOf(suffix);
   const parentId = chordId(suffix, noteToSemitone(root));
   const other = otherSpelling(root);
   return {
@@ -586,13 +587,40 @@ export const chords: Chord[] = [
   ...handWritten.filter((c) => c.tuning === "drop-d").map(describe),
 ];
 
+const chordById = new Map(chords.map((c) => [c.id, c]));
+
+export function findChord(id: string): Chord | undefined {
+  return chordById.get(id);
+}
+
+/** Falls back to the id, for a chord from an imported file that we don't have. */
+export function chordNameById(id: string): string {
+  return findChord(id)?.name ?? id;
+}
+
 const normalize = (s: string) =>
   s.toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b").replace(/\s+/g, "");
 
+// Other ways to write a chord type: "CM7" is Cmaj7, "CM" is C, "Cmin7" is Cm7.
+const usualSpelling = (query: string) =>
+  query
+    .trim()
+    .replace(/^([A-Ga-g][b#♭♯]?) ?M(?=[79])/, "$1maj")
+    .replace(/^([A-Ga-g][b#♭♯]?) ?M(?=$|\/)/, "$1")
+    .replace(/^([A-G][b#♭♯]?) ?min(?!or)/i, "$1m");
+
+const spellings = (note: Note) => [note, otherSpelling(note) ?? note];
+
+// Every way to write the chord's name, such as Eb/G and D#/G.
+function spelledNames({ root, suffix, slash }: Chord): string[] {
+  const names = spellings(root).map((r) => r + suffix);
+  return slash ? names.flatMap((n) => spellings(slash.bass).map((b) => `${n}/${b}`)) : names;
+}
+
 // Lower is better; null means no match.
 function matchRank(chord: Chord, q: string): number | null {
-  const names = [chord.name, chord.alias ?? chord.name].map(normalize);
-  const roots = [chord.root, otherSpelling(chord.root) ?? chord.root].map(normalize);
+  const names = spelledNames(chord).map(normalize);
+  const roots = spellings(chord.root).map(normalize);
   if (names.includes(q)) return 0;
   if (roots.includes(q)) return 1;
   if (names.some((n) => n.startsWith(q) || n.replace("/", "over").startsWith(q))) return 2;
@@ -611,7 +639,7 @@ function matchRank(chord: Chord, q: string): number | null {
 
 // Search by name ("Bsus4", "A#m"), words ("c minor", "c over g") or type ("slash").
 export function searchChords(query: string, list: Chord[] = chords): Chord[] {
-  const q = normalize(query);
+  const q = normalize(usualSpelling(query));
   if (!q) return list;
   return list
     .map((chord) => ({ chord, rank: matchRank(chord, q) }))
