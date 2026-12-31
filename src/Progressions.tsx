@@ -3,6 +3,7 @@ import { Box, Button, Modal, Stack, Typography } from "@buschschwick/uac-ui";
 import Sheet from "./Sheet";
 import RootGrid from "./RootGrid";
 import ModifiersPanel from "./ProgressionModifiers";
+import { invert } from "./inversions";
 import { ROOTS } from "./roots";
 import {
   emptyProgression,
@@ -29,6 +30,7 @@ function summary(m: ProgressionModifiers): string {
     m.timeSignature,
     m.capoPosition > 0 ? `capo ${m.capoPosition}` : "no capo",
     m.intensityLevel,
+    ...(m.inversionMode === "root" ? [] : [`${m.inversionMode} inversion`]),
   ].join(" · ");
 }
 
@@ -131,6 +133,7 @@ export default function Progressions() {
             {b.chordIds.length ? "regenerate" : "generate"}
           </Button>
         )}
+        sectionVoice={(b, chord) => invert(chord, getBlockModifiers(b, progression.defaults).inversionMode)}
         sectionNote={(b, editing) => {
           const own = Object.keys(b.modifiers).length > 0;
           if (!own && !editing) return null;

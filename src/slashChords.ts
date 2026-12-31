@@ -43,6 +43,20 @@ export const slashShapes: [chord: string, bass: string, shape: ChordShape][] = [
   ["Fm", "C", shape("x33111", "034111", { fret: 1, from: 3, to: 5 })],
   ["Gm", "D", shape("xx0333", "000111", { fret: 3, from: 3, to: 5 })],
 
+  ["Bbm", "Db", shape("x4332x", "042310")],
+  ["Bbm", "F", shape("113321", "113421", { fret: 1, from: 0, to: 5 })],
+  ["C#m", "E", shape("042120", "042130")],
+  ["C#m", "G#", shape("446654", "113421", { fret: 4, from: 0, to: 5 })],
+  ["Cm", "Eb", shape("x6554x", "042310")],
+  ["Ebm", "Gb", shape("x9887x", "042310")],
+  ["Ebm", "Bb", shape("x11342", "011342", { fret: 1, from: 1, to: 2 })],
+  ["Fm", "Ab", shape("433111", "423111", { fret: 1, from: 3, to: 5 })],
+  ["F#m", "A", shape("x04222", "003111", { fret: 2, from: 3, to: 5 })],
+  ["F#m", "C#", shape("x44222", "034111", { fret: 2, from: 3, to: 5 })],
+  ["G#m", "B", shape("x2110x", "031200")],
+  ["G#m", "D#", shape("x66444", "034111", { fret: 4, from: 3, to: 5 })],
+  ["Gm", "Bb", shape("x10033", "010034")],
+
   // A bass note from outside the chord, often a step in a walking bass line.
   ["A", "B", shape("x22220", "011110", { fret: 2, from: 1, to: 4 })],
   ["A", "D", shape("xx0220", "000120")],

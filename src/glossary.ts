@@ -13,13 +13,13 @@ export const settingTerms = {
   strumming: { name: "strumming", text: "Strumming is how your picking hand plays the chord. “All at once” brushes across the strings so the notes ring together. “One by one” picks each string in turn, which is called an arpeggio." },
   majorMinor: { name: "major or minor", text: "Major usually sounds bright or happy. Minor usually sounds dark or sad. One note, the third, makes the difference." },
   sus: { name: "sus chords", text: "Sus is short for suspended. A sus chord leaves out the note that makes it major or minor, so it sounds unfinished. To resolve it is to move to a chord that sounds settled, such as Asus4 to A." },
-  inversion: { name: "inversion", text: "An inversion is the same chord with a different note at the bottom. A C chord is C, E and G. Root puts C lowest, first puts E lowest (C/E), and second puts G lowest (C/G)." },
+  inversion: { name: "inversion", text: "An inversion is the same chord with a different note at the bottom. A C chord is C, E and G. Root puts C lowest, first puts E lowest (C/E), and second puts G lowest (C/G). It works on major, minor and 7th chords. Others, such as sus and power chords, stay as they are." },
   tension: { name: "tension", text: "Tension is how much the music feels like it is building. Rising builds up, falling winds down, flat stays level, and wave goes up and down." },
 } satisfies Record<string, Term>;
 
-/** The settings are saved and shown, but nothing reads them to pick chords. */
+/** Only inversion changes what is shown. The rest are saved for the player to read. */
 export const SETTINGS_NOTE =
-  "These settings are notes on how to play a section. They don't change the chords or diagrams.";
+  "Inversion changes the chords and diagrams. The other settings are notes on how to play a section.";
 
 export const helpSections: { page: string; note?: string; terms: Term[] }[] = [
   {

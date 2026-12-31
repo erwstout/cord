@@ -25,6 +25,7 @@ import {
   Typography,
 } from "@buschschwick/uac-ui";
 import SectionRow, { type Section } from "./SectionRow";
+import type { Chord } from "./chords";
 import { newId } from "./songs";
 import { TAP } from "./ui";
 
@@ -41,6 +42,8 @@ type Props<S extends Section, D extends Doc<S>> = {
   gutter?: boolean;
   sectionAction?: (section: S) => ReactNode;
   sectionNote?: (section: S, editing: boolean) => ReactNode;
+  /** Swaps in the version of a section's chord to show, such as an inversion. */
+  sectionVoice?: (section: S, chord: Chord) => Chord;
 };
 
 /**
@@ -58,6 +61,7 @@ export default function Sheet<S extends Section, D extends Doc<S>>({
   gutter = false,
   sectionAction,
   sectionNote,
+  sectionVoice,
 }: Props<S, D>) {
   const [editing, setEditing] = useState(false);
   const [diagrams, setDiagrams] = useState(false);
@@ -184,6 +188,7 @@ export default function Sheet<S extends Section, D extends Doc<S>>({
                 gutter={gutter}
                 action={sectionAction?.(b)}
                 note={sectionNote?.(b, editing)}
+                voice={sectionVoice && ((chord) => sectionVoice(b, chord))}
                 onChange={(next) => setBlocks(doc.blocks.map((x) => (x.id === b.id ? next : x)))}
                 onDuplicate={() => duplicate(i)}
                 onDelete={() => setBlocks(doc.blocks.filter((x) => x.id !== b.id))}

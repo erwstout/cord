@@ -20,6 +20,8 @@ type Props<S extends Section> = {
   action?: ReactNode;
   /** One quiet line under the label. */
   note?: ReactNode;
+  /** Swaps in the version of a chord to show, such as an inversion. */
+  voice?: (chord: Chord) => Chord;
   onChange: (section: S) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -34,6 +36,7 @@ export default function SectionRow<S extends Section>({
   gutter,
   action,
   note,
+  voice = (chord) => chord,
   onChange,
   onDuplicate,
   onDelete,
@@ -114,7 +117,8 @@ export default function SectionRow<S extends Section>({
         }}
       >
         {section.chordIds.map((id, i) => {
-          const chord = chords.find((c) => c.id === id);
+          const saved = chords.find((c) => c.id === id);
+          const chord = saved && voice(saved);
           const name = chord?.name ?? id;
           return (
             <Box

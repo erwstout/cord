@@ -25,15 +25,16 @@ export type Quality = {
 
 export type MovableForm = {
   // The open chord the shape comes from, which also says where the root sits:
-  // E = 6th string, A = 5th string, D = 4th string.
-  name: "E" | "A" | "D";
+  // E = 6th string, A = 5th string, D = 4th string. Inversions also use
+  // G = 3rd string and B = 2nd string.
+  name: "E" | "A" | "D" | "G" | "B";
   strings: (number | null)[];
   fingers: number[];
   // String indices of a barre, and its fret relative to the root fret.
   barre?: { from: number; to: number; offset?: number };
 };
 
-const OPEN_STRING: Record<MovableForm["name"], number> = { E: 4, A: 9, D: 2 };
+const OPEN_STRING: Record<MovableForm["name"], number> = { E: 4, A: 9, D: 2, G: 7, B: 11 };
 
 const digits = (s: string) => [...s].map((c) => (c === "x" ? -1 : Number(c)));
 
@@ -57,7 +58,7 @@ function baseFretFor(strings: number[]): { baseFret?: number } {
   return { baseFret: Math.min(...strings.filter((f) => f > 0)) };
 }
 
-function form(
+export function form(
   name: MovableForm["name"],
   strings: (number | null)[],
   fingers: string,
@@ -338,9 +339,9 @@ export const qualities: Quality[] = [
 export type PlacedForm = { name: MovableForm["name"]; shape: ChordShape };
 
 // Every movable shape for this chord that needs no open strings.
-export function movableShapes(quality: Quality, rootSemitone: number): PlacedForm[] {
+export function movableShapes({ forms }: Pick<Quality, "forms">, rootSemitone: number): PlacedForm[] {
   const placed: PlacedForm[] = [];
-  for (const f of quality.forms) {
+  for (const f of forms) {
     const rootFret = (rootSemitone - OPEN_STRING[f.name] + 12) % 12;
     const strings = f.strings.map((o) => (o === null ? -1 : rootFret + o));
     const lowest = Math.min(...strings.filter((_, i) => f.strings[i] !== null));
@@ -365,12 +366,16 @@ export function movableShapes(quality: Quality, rootSemitone: number): PlacedFor
 }
 
 // The shape to show first: open position if there is one, else nearest the nut.
-export function defaultShape(quality: Quality, root: string, rootSemitone: number): ChordShape {
+export function defaultShape(
+  quality: Pick<Quality, "forms" | "open">,
+  root: string,
+  rootSemitone: number,
+): ChordShape {
   const open = quality.open?.[root];
   if (open) return open;
   const [best] = movableShapes(quality, rootSemitone).sort(
     (a, b) => Math.max(...a.shape.strings) - Math.max(...b.shape.strings),
   );
-  if (!best) throw new Error(`No shape for ${root}${quality.suffix}`);
+  if (!best) throw new Error(`No shape for ${root}`);
   return { ...best.shape, baseFret: undefined, ...baseFretFor(best.shape.strings) };
 }

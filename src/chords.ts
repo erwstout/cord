@@ -1,6 +1,6 @@
 import { defaultShape, qualities, type Quality } from "./chordShapes";
 import { slashShapes } from "./slashChords";
-import { noteToSemitone, otherSpelling, triadNotes } from "./theory";
+import { noteToSemitone, otherSpelling, stackedNotes } from "./theory";
 
 // Chord shapes use the convention:
 //   strings: 6 entries from low E to high e
@@ -553,10 +553,11 @@ const standardChords: Chord[] = qualities.flatMap((quality) =>
   }),
 );
 
-const slashChords: Chord[] = slashShapes.map(([chordName, bass, shape]) => {
+/** The chord named `chordName` with `bass` as its lowest note. */
+export function makeSlashChord(chordName: string, bass: string, shape: ChordShape): Chord {
   const { root, suffix } = splitName(chordName);
-  const semitone = noteToSemitone(root);
-  const parentId = chordId(suffix, semitone);
+  const quality = qualityBySuffix.get(suffix)!;
+  const parentId = chordId(suffix, noteToSemitone(root));
   const other = otherSpelling(root);
   return {
     id: `${chordName}-over-${bass}`.toLowerCase().replace(/#/g, "s"),
@@ -565,17 +566,19 @@ const slashChords: Chord[] = slashShapes.map(([chordName, bass, shape]) => {
     shape,
     root,
     suffix,
-    long: `${qualityBySuffix.get(suffix)!.long} over ${bass}`,
+    long: `${quality.long} over ${bass}`,
     ...(other && { alias: `${other}${suffix}/${otherSpelling(bass) ?? bass}` }),
     slash: {
       chordName,
       chordId: parentId,
-      chordNotes: triadNotes(root, suffix === "m"),
+      chordNotes: stackedNotes(root, quality.intervals),
       bass,
     },
     next: standardChords.find((c) => c.id === parentId)!.next,
   };
-});
+}
+
+const slashChords: Chord[] = slashShapes.map((s) => makeSlashChord(...s));
 
 export const chords: Chord[] = [
   ...standardChords,
