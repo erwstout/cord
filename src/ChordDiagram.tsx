@@ -2,7 +2,10 @@ import type { ChordShape } from "./chords";
 
 type Props = {
   shape: ChordShape;
-  size?: number;
+  /** Pixel width, or any CSS width such as "100%". */
+  size?: number | string;
+  /** Accessible name, e.g. "C chord diagram". */
+  label?: string;
   showFingers?: boolean;
 };
 
@@ -28,6 +31,7 @@ function fretY(relativeFret: number) {
 export default function ChordDiagram({
   shape,
   size = 220,
+  label,
   showFingers = true,
 }: Props) {
   const baseFret = shape.baseFret ?? 1;
@@ -51,17 +55,17 @@ export default function ChordDiagram({
   return (
     <svg
       viewBox="-12 0 122 120"
-      width={size}
-      height={size * (120 / 122)}
-      style={{ display: "block" }}
-      role="img"
+      style={{ display: "block", width: size, aspectRatio: "122 / 120" }}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
     >
       {/* string labels: O for open, X for muted */}
       {shape.strings.map((fret, i) => {
         const x = stringX(i);
         if (fret === -1) {
           return (
-            <g key={`mark-${i}`} stroke="white" strokeWidth={1.4}>
+            <g key={`mark-${i}`} stroke="currentColor" strokeWidth={1.4}>
               <line x1={x - 3} y1={9} x2={x + 3} y2={15} />
               <line x1={x + 3} y1={9} x2={x - 3} y2={15} />
             </g>
@@ -75,7 +79,7 @@ export default function ChordDiagram({
               cy={12}
               r={3}
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               strokeWidth={1.2}
             />
           );
@@ -90,7 +94,7 @@ export default function ChordDiagram({
           y1={TOP}
           x2={RIGHT + 1}
           y2={TOP}
-          stroke="white"
+          stroke="currentColor"
           strokeWidth={3}
         />
       )}
@@ -102,7 +106,7 @@ export default function ChordDiagram({
           y={TOP + FRET_HEIGHT / 2 + 3}
           textAnchor="end"
           fontSize={9}
-          fill="white"
+          fill="currentColor"
           fontFamily="ui-monospace, monospace"
         >
           {baseFret}fr
@@ -120,7 +124,7 @@ export default function ChordDiagram({
             y1={y}
             x2={RIGHT}
             y2={y}
-            stroke="white"
+            stroke="currentColor"
             strokeWidth={idx === 0 ? 2 : 1}
             opacity={idx === 0 ? 1 : 0.7}
           />
@@ -135,7 +139,7 @@ export default function ChordDiagram({
           y1={TOP}
           x2={stringX(i)}
           y2={BOTTOM}
-          stroke="white"
+          stroke="currentColor"
           strokeWidth={1}
           opacity={0.85}
         />
@@ -156,7 +160,7 @@ export default function ChordDiagram({
             height={8}
             rx={4}
             ry={4}
-            fill="white"
+            fill="currentColor"
           />
         );
       })()}
@@ -164,14 +168,14 @@ export default function ChordDiagram({
       {/* dots */}
       {dots.map((d, i) => (
         <g key={`dot-${i}`}>
-          <circle cx={d.x} cy={d.y} r={5} fill="white" />
+          <circle cx={d.x} cy={d.y} r={5} fill="currentColor" />
           {showFingers && d.finger ? (
             <text
               x={d.x}
               y={d.y + 2.6}
               textAnchor="middle"
               fontSize={7}
-              fill="black"
+              fill="var(--diagram-bg, #000)"
               fontFamily="ui-monospace, monospace"
               fontWeight={700}
             >
