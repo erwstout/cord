@@ -3,7 +3,7 @@ import { Box, Typography } from "@buschschwick/uac-ui";
 import { chords, tuningLabels, type Chord, type ChordShape } from "./chords";
 import { getVariations } from "./chordVariations";
 import ChordDiagram from "./ChordDiagram";
-import { bassOf } from "./roots";
+import SlashChordNote from "./SlashChordNote";
 import { RULED_GRID_SX, cellSx } from "./ui";
 
 type Props = {
@@ -41,7 +41,6 @@ function Detail({ chord, onSelect }: Props) {
     ],
     [chord],
   );
-  const bass = bassOf(chord);
   const next = (chord.next ?? [])
     .map((id) => chords.find((c) => c.id === id))
     .filter((c): c is Chord => Boolean(c));
@@ -56,7 +55,7 @@ function Detail({ chord, onSelect }: Props) {
         // Phone: diagram beside the name, so the chord list stays on screen.
         gridTemplateColumns: { xs: "minmax(0, 11fr) minmax(0, 9fr)", sm: "minmax(0, 1fr)" },
         columnGap: 2,
-        rowGap: { xs: 0, sm: 2 },
+        rowGap: { xs: 1, sm: 2 },
       }}
     >
       <Box sx={{ order: { xs: 1, sm: 2 }, ml: { xs: -1, sm: 0 } }}>
@@ -78,10 +77,11 @@ function Detail({ chord, onSelect }: Props) {
           {chord.name}
         </Typography>
         <Typography sx={{ ...small, mt: 0.75 }}>
-          {bass
-            ? `${chord.name.split("/")[0]} with ${bass} as the lowest note`
-            : chord.category.toLowerCase()}
+          {chord.slash
+            ? `${chord.slash.chordName} with ${chord.slash.bass} as the lowest note`
+            : chord.long || chord.category.toLowerCase()}
         </Typography>
+        {chord.alias && <Typography sx={small}>also called {chord.alias}</Typography>}
         {chord.tuning === "drop-d" && (
           <Typography sx={small}>tune to {tuningLabels["drop-d"].map((l) => l.split(" ").pop()).join(" ")}</Typography>
         )}
@@ -112,8 +112,14 @@ function Detail({ chord, onSelect }: Props) {
         )}
       </Box>
 
+      {chord.slash && (
+        <Box sx={{ order: 3, gridColumn: "1 / -1" }}>
+          <SlashChordNote slash={chord.slash} onSelect={onSelect} />
+        </Box>
+      )}
+
       {onSelect && next.length > 0 && (
-        <Box sx={{ order: 3, gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 1.5 }}>
+        <Box sx={{ order: 4, gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 1.5 }}>
           <Typography sx={{ ...small, flexShrink: 0 }}>try next</Typography>
           <Box
             sx={{ ...RULED_GRID_SX, flex: 1, gridTemplateColumns: `repeat(${Math.min(next.length, 4)}, minmax(0, 1fr))` }}

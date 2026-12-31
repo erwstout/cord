@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { chords, type Chord, type Tuning } from "./chords";
+import { chords, searchChords, type Chord, type Tuning } from "./chords";
 import { rootOf } from "./roots";
 
 const tuningOf = (c: Chord): Tuning => c.tuning ?? "standard";
@@ -13,19 +13,11 @@ export function useChordBrowser() {
   const inTuning = useMemo(() => chords.filter((c) => tuningOf(c) === tuning), [tuning]);
   const available = useMemo(() => new Set(inTuning.map(rootOf)), [inTuning]);
 
-  const q = query.trim().toLowerCase();
-  const results = useMemo(() => {
-    if (!q) return inTuning.filter((c) => rootOf(c) === root);
-    const hits = inTuning.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q),
-    );
-    // "b" should lead with B, not with everything that has a b in it.
-    const rank = (c: Chord) => {
-      const name = c.name.toLowerCase();
-      return name === q ? 0 : name.startsWith(q) ? 1 : 2;
-    };
-    return hits.sort((a, b) => rank(a) - rank(b));
-  }, [inTuning, q, root]);
+  const searching = query.trim() !== "";
+  const results = useMemo(
+    () => (searching ? searchChords(query, inTuning) : inTuning.filter((c) => rootOf(c) === root)),
+    [inTuning, query, searching, root],
+  );
 
   const chordsForRoot = (r: number, t: Tuning = tuning) =>
     chords.filter((c) => tuningOf(c) === t && rootOf(c) === r);
@@ -38,7 +30,7 @@ export function useChordBrowser() {
     },
     query,
     setQuery,
-    searching: q !== "",
+    searching,
     tuning,
     /** Switches tuning, moving to a root that has chords. Returns that root. */
     setTuning: (t: Tuning) => {

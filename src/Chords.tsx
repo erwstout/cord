@@ -3,7 +3,7 @@ import { Box, Stack } from "@buschschwick/uac-ui";
 import { chords, type Chord } from "./chords";
 import ChordDetail from "./ChordDetail";
 import { BrowserResults, BrowserRoots, BrowserSearch } from "./ChordBrowser";
-import { suffixOf } from "./roots";
+import { sameKind } from "./roots";
 import { useChordBrowser } from "./useChordBrowser";
 import { STICKY_PANE_SX, TWO_PANE_SX } from "./ui";
 
@@ -19,7 +19,7 @@ export default function Chords() {
   // Changing root keeps the kind of chord: Asus4 → B gives Bsus4.
   const follow = (candidates: Chord[]) => {
     const match =
-      candidates.find((c) => suffixOf(c) === suffixOf(selected)) ??
+      candidates.find((c) => sameKind(c, selected)) ??
       candidates.find((c) => c.category === selected.category) ??
       candidates[0];
     if (match) setSelected(match);

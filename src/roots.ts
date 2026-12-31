@@ -1,8 +1,5 @@
 import type { Chord } from "./chords";
-
-const NATURALS: Record<string, number> = {
-  C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11,
-};
+import { noteToSemitone } from "./theory";
 
 /** The twelve roots in keyboard order. Black keys carry both spellings. */
 export const ROOTS = [
@@ -20,20 +17,14 @@ export const ROOTS = [
   { sharp: "B" },
 ] as const satisfies readonly { sharp: string; flat?: string }[];
 
-/** Index into ROOTS for a chord, read from the start of its name. */
+/** Index into ROOTS, so C# and Db land on the same key. */
 export function rootOf(chord: Chord): number {
-  const m = chord.name.match(/^([A-G])([b#]?)/);
-  if (!m) return -1;
-  const shift = m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0;
-  return (NATURALS[m[1]] + shift + 12) % 12;
+  return noteToSemitone(chord.root);
 }
 
-/** The lowest note of a slash chord such as C/G, or null. */
-export function bassOf(chord: Chord): string | null {
-  return chord.name.match(/\/([A-G][b#]?)$/)?.[1] ?? null;
-}
-
-/** What follows the root: "sus4" for Asus4, "" for a plain major. */
-export function suffixOf(chord: Chord): string {
-  return chord.name.replace(/^[A-G][b#]?/, "");
+/** Same type of chord on another root: Asus4 and Bsus4, or C/G and D/A. */
+export function sameKind(a: Chord, b: Chord): boolean {
+  const bass = (c: Chord) =>
+    c.slash ? (noteToSemitone(c.slash.bass) - rootOf(c) + 12) % 12 : null;
+  return a.suffix === b.suffix && bass(a) === bass(b);
 }
