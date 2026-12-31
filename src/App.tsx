@@ -3,6 +3,7 @@ import { Box, Typography } from "@buschschwick/uac-ui";
 import Chords from "./Chords";
 import Songs from "./Songs";
 import Progressions from "./Progressions";
+import { HelpModal } from "./Help";
 import { NAV_HEIGHT, cellSx } from "./ui";
 
 const pages = ["chords", "songs", "progressions"] as const;
@@ -13,6 +14,7 @@ const INSET = "env(safe-area-inset-bottom, 0px)";
 
 export default function App() {
   const [page, setPage] = useState<Page>("chords");
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const go = (p: Page) => {
     setPage(p);
@@ -50,7 +52,7 @@ export default function App() {
           <Typography variant="h1" sx={{ display: { xs: "none", sm: "block" }, alignSelf: "center" }}>
             cord
           </Typography>
-          <Box component="nav" aria-label="Pages" sx={{ display: "flex", width: { xs: "100%", sm: "auto" } }}>
+          <Box component="nav" aria-label="Pages" sx={{ display: "flex", flex: { xs: 1, sm: "none" }, ml: { sm: "auto" } }}>
             {pages.map((p) => (
               <Box
                 key={p}
@@ -58,11 +60,28 @@ export default function App() {
                 type="button"
                 aria-current={p === page ? "page" : undefined}
                 onClick={() => go(p)}
-                sx={{ ...cellSx(p === page), flex: { xs: 1, sm: "none" }, px: { xs: 0.5, sm: 2.5 }, fontSize: 14 }}
+                sx={{ ...cellSx(p === page), flex: { xs: "1 1 auto", sm: "none" }, px: { xs: 0.5, sm: 2.5 }, fontSize: 14 }}
               >
                 {p}
               </Box>
             ))}
+          </Box>
+          <Box
+            component="button"
+            type="button"
+            aria-label="Help"
+            aria-haspopup="dialog"
+            onClick={() => setHelpOpen(true)}
+            sx={{
+              ...cellSx(false),
+              flex: "none",
+              width: NAV_HEIGHT,
+              fontSize: 18,
+              fontWeight: 700,
+              borderLeft: "1px solid rgba(255,255,255,0.3)",
+            }}
+          >
+            ?
           </Box>
         </Box>
       </Box>
@@ -79,6 +98,7 @@ export default function App() {
         {page === "songs" && <Songs />}
         {page === "progressions" && <Progressions />}
       </Box>
+      <HelpModal page={page} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </Box>
   );
 }
