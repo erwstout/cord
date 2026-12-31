@@ -1,4 +1,5 @@
 import { chords, type Chord } from "./chords";
+import { noteToSemitone } from "./theory";
 
 export type VibeType =
   | "post-rock"
@@ -72,7 +73,7 @@ const chordRoots = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", 
 function getChordsByRoot(root: string, category: string): Chord[] {
   return chords.filter(
     (c) =>
-      c.name.startsWith(root) &&
+      noteToSemitone(c.root) === noteToSemitone(root) &&
       c.category === category &&
       !c.tuning // exclude special tunings for now
   );
@@ -86,21 +87,6 @@ function getRandomChord(root: string, categories: string[]): Chord | null {
     const matching = getChordsByRoot(root, category);
     if (matching.length > 0) {
       return matching[Math.floor(Math.random() * matching.length)];
-    }
-  }
-
-  // Fallback: if exact root not found, try adjacent semitones
-  const fallbackRoots = [
-    chordRoots[(chordRoots.indexOf(root) - 1 + chordRoots.length) % chordRoots.length],
-    chordRoots[(chordRoots.indexOf(root) + 1) % chordRoots.length],
-  ];
-
-  for (const fallbackRoot of fallbackRoots) {
-    for (const category of shuffledCategories) {
-      const matching = getChordsByRoot(fallbackRoot, category);
-      if (matching.length > 0) {
-        return matching[Math.floor(Math.random() * matching.length)];
-      }
     }
   }
 

@@ -1,0 +1,65 @@
+import type { ChordShape } from "./chords";
+import { shape } from "./chordShapes";
+
+// Slash chords: [chord, bass note, shape]. "C/G" is a C chord with G as its
+// lowest note.
+export const slashShapes: [chord: string, bass: string, shape: ChordShape][] = [
+  // Major chords with the third or fifth in the bass.
+  ["C", "E", shape("032010", "032010")],
+  ["C", "G", shape("332010", "342010")],
+  ["Db", "F", shape("143121", "143121", { fret: 1, from: 0, to: 5 })],
+  ["Db", "Ab", shape("446664", "112341", { fret: 4, from: 0, to: 5 })],
+  ["D", "F#", shape("2x0232", "100243")],
+  ["D", "A", shape("x00232", "000132")],
+  ["Eb", "G", shape("3x134x", "201340")],
+  ["Eb", "Bb", shape("x11343", "011243", { fret: 1, from: 1, to: 2 })],
+  ["E", "G#", shape("422100", "423100")],
+  ["E", "B", shape("x22100", "023100")],
+  ["F", "A", shape("x03211", "003211", { fret: 1, from: 4, to: 5 })],
+  ["F", "C", shape("x33211", "034211", { fret: 1, from: 4, to: 5 })],
+  ["F#", "A#", shape("x14322", "014322", { fret: 2, from: 4, to: 5 })],
+  ["F#", "C#", shape("x44322", "034211", { fret: 2, from: 4, to: 5 })],
+  ["G", "B", shape("x20003", "010003")],
+  ["G", "D", shape("xx0003", "000003")],
+  ["Ab", "C", shape("x3111x", "031110", { fret: 1, from: 2, to: 4 })],
+  ["Ab", "Eb", shape("x66544", "034211", { fret: 4, from: 4, to: 5 })],
+  ["A", "C#", shape("x42220", "041110", { fret: 2, from: 2, to: 4 })],
+  ["A", "E", shape("002220", "001230")],
+  ["Bb", "D", shape("x5333x", "031110", { fret: 3, from: 2, to: 4 })],
+  ["Bb", "F", shape("113331", "112341", { fret: 1, from: 0, to: 5 })],
+  ["B", "D#", shape("x6444x", "031110", { fret: 4, from: 2, to: 4 })],
+  ["B", "F#", shape("224442", "112341", { fret: 2, from: 0, to: 5 })],
+
+  // Minor chords with the third or fifth in the bass.
+  ["Am", "C", shape("x32210", "042310")],
+  ["Am", "E", shape("002210", "002310")],
+  ["Bm", "D", shape("xx0432", "000321")],
+  ["Bm", "F#", shape("224432", "113421", { fret: 2, from: 0, to: 5 })],
+  ["Cm", "G", shape("335543", "113421", { fret: 3, from: 0, to: 5 })],
+  ["Dm", "F", shape("1x023x", "100230")],
+  ["Dm", "A", shape("x00231", "000231")],
+  ["Em", "G", shape("322000", "312000")],
+  ["Em", "B", shape("x22000", "012000")],
+  ["Fm", "C", shape("x33111", "034111", { fret: 1, from: 3, to: 5 })],
+  ["Gm", "D", shape("xx0333", "000111", { fret: 3, from: 3, to: 5 })],
+
+  // A bass note from outside the chord, often a step in a walking bass line.
+  ["A", "B", shape("x22220", "011110", { fret: 2, from: 1, to: 4 })],
+  ["A", "D", shape("xx0220", "000120")],
+  ["A", "G", shape("302220", "401230")],
+  ["Am", "F#", shape("2x2210", "203410")],
+  ["Am", "G", shape("302210", "402310")],
+  ["C", "Bb", shape("x12010", "013020")],
+  ["C", "B", shape("x22010", "023010")],
+  ["C", "D", shape("xx0010", "000010")],
+  ["D", "C", shape("x30232", "030142")],
+  ["D", "G", shape("3x0232", "300142")],
+  ["Dm", "C", shape("x30231", "030241")],
+  ["E", "A", shape("x02100", "002100")],
+  ["Em", "D", shape("xx0000", "000000")],
+  ["F", "G", shape("3x3211", "304211", { fret: 1, from: 4, to: 5 })],
+  ["G", "A", shape("x00003", "000003")],
+  ["G", "C", shape("x30003", "020003")],
+  ["G", "F", shape("1x0003", "100004")],
+  ["G", "F#", shape("2x0003", "200003")],
+];
