@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chords, searchChords, type Chord, type ChordShape } from "./chords";
 import { qualities } from "./chordShapes";
 import { getVariations } from "./chordVariations";
+import { invert } from "./inversions";
 import { generateProgression, vibeLabels, type VibeType } from "./progressions";
 import { noteToSemitone } from "./theory";
 
@@ -78,6 +79,41 @@ describe("chord library", () => {
       ),
     );
     expect(bad).toEqual([]);
+  });
+});
+
+describe("inversions", () => {
+  const byName = (name: string) => chords.find((c) => c.name === name && !c.tuning)!;
+  const named = (name: string, mode: "first" | "second") => invert(byName(name), mode).name;
+  const invertible = chords.filter((c) => !c.tuning && !c.slash && ["", "m", "7", "m7", "maj7"].includes(c.suffix));
+
+  it("has a correct, playable first and second inversion on every root", () => {
+    expect(invertible.length).toBe(60);
+    const bad = invertible.flatMap((c) =>
+      (["first", "second"] as const).flatMap((mode) => {
+        const inverted = invert(c, mode);
+        const interval = qualities.find((q) => q.suffix === c.suffix)!.intervals[mode === "first" ? 1 : 2];
+        const bass = (noteToSemitone(c.root) + interval) % 12;
+        const out = problems(inverted, inverted.shape);
+        if (!inverted.slash || noteToSemitone(inverted.slash.bass) !== bass) out.push("not inverted");
+        return out.map((p) => `${inverted.name} ${inverted.shape.strings}: ${p}`);
+      }),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("names them after the lowest note", () => {
+    expect([named("C", "first"), named("C", "second")]).toEqual(["C/E", "C/G"]);
+    expect([named("C#m", "first"), named("Bb7", "first")]).toEqual(["C#m/E", "Bb7/D"]);
+    expect(invert(byName("Cmaj7"), "first").slash!.chordNotes).toEqual(["C", "E", "G", "B"]);
+  });
+
+  it("leaves everything else alone", () => {
+    for (const c of chords) {
+      expect(invert(c, "root")).toBe(c);
+      expect(invert(c, "banana" as "root")).toBe(c);
+      if (!invertible.includes(c)) expect(invert(c, "first")).toBe(c);
+    }
   });
 });
 
