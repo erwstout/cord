@@ -1,12 +1,19 @@
 # cord
 
-A very simple guitar chord reference. React + TypeScript + Tailwind, deployed to GitHub Pages.
+A very simple guitar chord reference. React + TypeScript + [uac-ui](https://github.com/erwstout/uac-ui) (Material UI), deployed to GitHub Pages.
 
 ## Develop
 
 ```sh
 npm install
 npm run dev
+```
+
+## Check
+
+```sh
+npm test
+npm run typecheck
 ```
 
 ## Build

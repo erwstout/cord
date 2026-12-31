@@ -25,9 +25,13 @@ export default function Chords() {
     if (match) setSelected(match);
   };
 
-  const select = (c: Chord) => {
-    browser.reveal(c); // a search hit may belong to another root
+  const show = (c: Chord) => {
+    browser.reveal(c); // it may belong to another root
     setSelected(c);
+  };
+
+  const pick = (c: Chord) => {
+    show(c);
     // On phones the detail sits above the list and may be scrolled away.
     if (topRef.current && topRef.current.getBoundingClientRect().top < 0) {
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,13 +59,12 @@ export default function Chords() {
           chord={selected}
           onSelect={(c) => {
             browser.setQuery("");
-            browser.reveal(c);
-            setSelected(c);
+            show(c);
           }}
         />
       </Box>
       <Box sx={{ gridArea: "results", minWidth: 0 }}>
-        <BrowserResults browser={browser} selectedId={selected.id} onPick={select} />
+        <BrowserResults browser={browser} selectedId={selected.id} onPick={pick} />
       </Box>
     </Box>
   );

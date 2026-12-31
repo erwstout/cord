@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { chords, searchChords, type Chord, type ChordShape } from "./chords";
+import { chords, findChord, searchChords, type Chord, type ChordShape } from "./chords";
 import { qualities } from "./chordShapes";
 import { getVariations } from "./chordVariations";
 import { invert } from "./inversions";
-import { generateProgression, vibeLabels, type VibeType } from "./progressions";
+import { generateProgression, vibes } from "./progressions";
 import { noteToSemitone } from "./theory";
 
 const OPEN = { standard: [40, 45, 50, 55, 59, 64], "drop-d": [38, 45, 50, 55, 59, 64] };
@@ -74,7 +74,7 @@ describe("chord library", () => {
 
   it("has correct, playable shapes", () => {
     const bad = chords.flatMap((c) =>
-      [c.shape, ...getVariations(c).map((v) => v.shape)].flatMap((s) =>
+      [c.shape, ...getVariations(c)].flatMap((s) =>
         problems(c, s).map((p) => `${c.id} ${s.strings}: ${p}`),
       ),
     );
@@ -122,6 +122,7 @@ describe("search", () => {
   it.each([
     ["Bsus4", "Bsus4"], ["b sus4", "Bsus4"], ["C/G", "C/G"], ["c over g", "C/G"],
     ["a#", "Bb"], ["Gbm", "F#m"], ["c minor", "Cm"], ["b♭7", "Bb7"], ["d", "D"], ["c major 7", "Cmaj7"],
+    ["CM7", "Cmaj7"], ["cm7", "Cm7"], ["Cmin7", "Cm7"], ["CM", "C"], ["C/A#", "C/Bb"], ["D#/G", "Eb/G"], ["D/Gb", "D/F#"],
   ])("%s finds %s first", (q, name) => expect(first(q)).toBe(name));
   it("finds every slash chord by type", () => {
     expect(searchChords("slash").every((c) => c.slash)).toBe(true);
@@ -129,11 +130,19 @@ describe("search", () => {
   });
 });
 
-it("generates progressions on the chosen root, not a neighbor", () => {
-  for (const vibe of Object.keys(vibeLabels) as VibeType[])
-    for (const root of ["C", "C#", "D#", "A", "A#"])
-      for (let i = 0; i < 20; i++) {
-        const last = generateProgression(vibe, root).map((id) => chords.find((c) => c.id === id)!.root);
-        expect(last.map(noteToSemitone)).toContain(noteToSemitone(root));
-      }
+describe("generated progressions", () => {
+  it("stay in the chosen key", () => {
+    // Minor keys may borrow the major chord on the fifth, for its leading note.
+    const inKey = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+    for (const vibe of vibes)
+      for (let root = 0; root < 12; root++)
+        for (let i = 0; i < 20; i++) {
+          const steps = generateProgression(vibe, root).map(
+            (id) => (noteToSemitone(findChord(id)!.root) - root + 12) % 12,
+          );
+          expect(steps).toContain(0);
+          const scale = vibe === "post-rock" ? inKey.major : inKey.minor;
+          expect(steps.filter((s) => !scale.includes(s))).toEqual([]);
+        }
+  });
 });

@@ -1,9 +1,10 @@
 import type { ChordShape } from "./chords";
 import { shape } from "./chordShapes";
+import type { Note } from "./theory";
 
 // Slash chords: [chord, bass note, shape]. "C/G" is a C chord with G as its
 // lowest note.
-export const slashShapes: [chord: string, bass: string, shape: ChordShape][] = [
+export const slashShapes: [chord: string, bass: Note, shape: ChordShape][] = [
   // Major chords with the third or fifth in the bass.
   ["C", "E", shape("032010", "032010")],
   ["C", "G", shape("332010", "342010")],

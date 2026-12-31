@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Box, Typography } from "@buschschwick/uac-ui";
+import Cell from "./Cell";
 import Chords from "./Chords";
 import Songs from "./Songs";
 import Progressions from "./Progressions";
 import { HelpModal } from "./Help";
-import { NAV_HEIGHT, cellSx } from "./ui";
+import { LINE, NAV_HEIGHT } from "./ui";
 
 const pages = ["chords", "songs", "progressions"] as const;
 type Page = (typeof pages)[number];
@@ -54,35 +55,32 @@ export default function App() {
           </Typography>
           <Box component="nav" aria-label="Pages" sx={{ display: "flex", flex: { xs: 1, sm: "none" }, ml: { sm: "auto" } }}>
             {pages.map((p) => (
-              <Box
+              <Cell
                 key={p}
-                component="button"
-                type="button"
+                selected={p === page}
+                aria-pressed={undefined} // a page link, not a toggle
                 aria-current={p === page ? "page" : undefined}
                 onClick={() => go(p)}
-                sx={{ ...cellSx(p === page), flex: { xs: "1 1 auto", sm: "none" }, px: { xs: 0.5, sm: 2.5 }, fontSize: 14 }}
+                sx={{ flex: { xs: "1 1 auto", sm: "none" }, px: { xs: 0.5, sm: 2.5 }, fontSize: 14 }}
               >
                 {p}
-              </Box>
+              </Cell>
             ))}
           </Box>
-          <Box
-            component="button"
-            type="button"
+          <Cell
             aria-label="Help"
             aria-haspopup="dialog"
             onClick={() => setHelpOpen(true)}
             sx={{
-              ...cellSx(false),
               flex: "none",
               width: NAV_HEIGHT,
               fontSize: 18,
               fontWeight: 700,
-              borderLeft: "1px solid rgba(255,255,255,0.3)",
+              borderLeft: `1px solid ${LINE}`,
             }}
           >
             ?
-          </Box>
+          </Cell>
         </Box>
       </Box>
 

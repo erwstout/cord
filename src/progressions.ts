@@ -1,53 +1,64 @@
-import { chords, type Chord } from "./chords";
-import { noteToSemitone } from "./theory";
+import { chordId } from "./chords";
+import type { Suffix } from "./chordShapes";
+import {
+  downloadDocument,
+  isRecord,
+  loadDocument,
+  newId,
+  parseSections,
+  saveDocument,
+  type Section,
+} from "./documents";
 
-export type VibeType =
-  | "post-rock"
-  | "industrial"
-  | "noise-rock"
-  | "post-punk"
-  | "stoner-doom";
-
-export type VibeLabel = {
-  genre: string;
-  mood: string;
-};
-
-export const vibeLabels: Record<VibeType, VibeLabel> = {
+export const vibeLabels = {
   "post-rock": { genre: "Post-Rock", mood: "Cinematic" },
   industrial: { genre: "Industrial", mood: "Harsh" },
   "noise-rock": { genre: "Noise Rock", mood: "Heavy" },
   "post-punk": { genre: "Post-Punk", mood: "Minimal" },
   "stoner-doom": { genre: "Stoner/Doom", mood: "Dark" },
-};
+} as const;
 
-export type RepetitionCount = 1 | 2 | 4 | 8;
-export type CapoPosition = 0 | 2 | 3 | 5 | 7 | 9 | 12;
-export type SusResolution = "major" | "minor" | "none";
-export type IntensityLevel = "quiet" | "medium" | "loud";
-export type RelativeKey = "major" | "minor";
-export type TimeSignature = "4/4" | "3/4" | "6/8" | "5/4" | "7/4";
-export type InversionMode = "root" | "first" | "second";
-export type ArpeggioPattern = "block" | "arpeggio";
-export type TensionCurve = "ascending" | "descending" | "plateau" | "wave";
+export type VibeType = keyof typeof vibeLabels;
+export const vibes = Object.keys(vibeLabels) as VibeType[];
+
+export const TEMPO = { min: 40, max: 180, step: 5 } as const;
+
+/** Every setting picked from a list. The types and the import check follow it. */
+export const settingOptions = {
+  timeSignature: ["4/4", "3/4", "6/8", "5/4", "7/4"],
+  // Beats spent on each chord.
+  repetitionCount: [1, 2, 4, 8],
+  capoPosition: [0, 2, 3, 5, 7, 9, 12],
+  intensityLevel: ["quiet", "medium", "loud"],
+  arpeggiation: ["block", "arpeggio"],
+  relativeKey: ["major", "minor"],
+  susResolution: ["major", "minor", "none"],
+  inversionMode: ["root", "first", "second"],
+  tensionCurve: ["ascending", "descending", "plateau", "wave"],
+} as const;
+
+type SettingOptions = typeof settingOptions;
 
 export type ProgressionModifiers = {
-  repetitionCount: RepetitionCount;
-  capoPosition: CapoPosition;
-  susResolution: SusResolution;
-  intensityLevel: IntensityLevel;
-  relativeKey: RelativeKey;
-  tempo: number;
-  timeSignature: TimeSignature;
-  inversionMode: InversionMode;
-  arpeggiation: ArpeggioPattern;
-  tensionCurve: TensionCurve;
+  -readonly [K in keyof SettingOptions]: SettingOptions[K][number];
+} & { tempo: number };
+
+export type InversionMode = ProgressionModifiers["inversionMode"];
+
+export const DEFAULT_MODIFIERS: ProgressionModifiers = {
+  tempo: 100,
+  timeSignature: "4/4",
+  repetitionCount: 2,
+  capoPosition: 0,
+  intensityLevel: "medium",
+  arpeggiation: "block",
+  relativeKey: "minor",
+  susResolution: "major",
+  inversionMode: "root",
+  tensionCurve: "ascending",
 };
 
-export type ProgressionBlock = {
-  id: string;
-  label: string;
-  chordIds: string[];
+export type ProgressionBlock = Section & {
   modifiers: Partial<ProgressionModifiers>;
 };
 
@@ -55,257 +66,135 @@ export type ProgressionCollection = {
   version: 1;
   title: string;
   vibe: VibeType;
+  /** The key, as semitones above C. */
+  root: number;
   blocks: ProgressionBlock[];
   defaults: Partial<ProgressionModifiers>;
 };
 
-export type DisplayMode = "names" | "graphs";
-
 const STORAGE_KEY = "cord.progression.v1";
 
-export function newId(): string {
-  return Math.random().toString(36).slice(2, 10);
+// Each step is semitones above the key, and the chord types to pick from.
+type ProgressionPattern = [semitones: number, suffixes: Suffix[]][];
+
+const patterns: Record<VibeType, ProgressionPattern[]> = {
+  "post-rock": [
+    [[0, [""]], [5, ["", "maj7"]], [7, [""]], [0, [""]]],
+    [[0, [""]], [5, [""]], [7, [""]], [9, ["m"]]],
+    [[0, [""]], [9, ["m"]], [5, [""]], [7, [""]]],
+    [[0, [""]], [0, ["maj7"]], [5, [""]], [7, [""]]],
+  ],
+  // The rest are in minor keys, where the sixth and seventh steps are 8 and 10.
+  industrial: [
+    [[0, ["m"]], [10, [""]], [0, ["m"]]],
+    [[0, ["m"]], [5, ["m"]], [0, ["m"]]],
+    [[0, ["m"]], [10, ["7"]], [0, ["m"]]],
+    [[0, ["m"]], [5, ["m"]], [10, ["7"]], [0, ["m"]]],
+  ],
+  "noise-rock": [
+    [[0, ["m"]], [5, ["m"]], [0, ["m"]]],
+    [[0, ["m"]], [10, [""]], [7, [""]], [0, ["m"]]],
+    [[0, ["m"]], [7, [""]], [0, ["m"]]],
+    [[0, ["m"]], [5, ["m"]], [10, [""]], [0, ["m"]]],
+  ],
+  "post-punk": [
+    [[0, ["m"]], [10, ["", "7"]]],
+    [[0, ["m"]], [5, ["m"]]],
+    [[8, [""]], [10, [""]], [0, ["m"]]],
+    [[0, ["m"]], [5, ["m"]], [10, [""]]],
+    [[0, ["m"]], [7, [""]], [0, ["m"]]],
+  ],
+  "stoner-doom": [
+    [[0, ["m"]], [10, ["", "7"]], [0, ["m"]]],
+    [[0, ["m"]], [5, ["m"]], [0, ["m"]]],
+    [[0, ["m"]], [5, ["m"]], [10, [""]], [0, ["m"]]],
+    [[0, ["m"]], [7, ["m"]], [0, ["m"]]],
+    [[0, ["m"]], [10, ["7"]], [5, ["m"]], [0, ["m"]]],
+  ],
+};
+
+const pickOne = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+
+/** Chord ids for a random progression in the key `root` semitones above C. */
+export function generateProgression(vibe: VibeType, root: number): string[] {
+  return pickOne(patterns[vibe]).map(([up, suffixes]) => chordId(pickOne(suffixes), root + up));
 }
 
-// Chord roots in semitone order for easy transposition
-const chordRoots = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+export const vibeTempo: Record<VibeType, number> = {
+  "stoner-doom": 60, // Sleep, Kyuss: 50-70 BPM
+  "post-rock": 90, // Russian Circles, Mogwai: 85-95 BPM
+  industrial: 85, // Nine Inch Nails: 80-90 BPM
+  "noise-rock": 105, // Drug Church, Knocked Loose: 95-120 BPM
+  "post-punk": 105, // Gouge Away, Single Mothers: 90-120 BPM
+};
 
-function getChordsByRoot(root: string, category: string): Chord[] {
-  return chords.filter(
-    (c) =>
-      noteToSemitone(c.root) === noteToSemitone(root) &&
-      c.category === category &&
-      !c.tuning // exclude special tunings for now
-  );
-}
+export const newBlock = (): ProgressionBlock => ({
+  id: newId(),
+  label: "Section",
+  chordIds: [],
+  modifiers: {},
+});
 
-function getRandomChord(root: string, categories: string[]): Chord | null {
-  // Shuffle categories to try them in random order
-  const shuffledCategories = [...categories].sort(() => Math.random() - 0.5);
-
-  for (const category of shuffledCategories) {
-    const matching = getChordsByRoot(root, category);
-    if (matching.length > 0) {
-      return matching[Math.floor(Math.random() * matching.length)];
-    }
-  }
-
-  return null;
-}
-
-// Pattern: [degree offset from root, categories to choose from]
-type ProgressionPattern = Array<[number, string[]]>;
-
-function generateProgressionFromPattern(
-  root: string,
-  pattern: ProgressionPattern,
-): string[] {
-  const rootIdx = chordRoots.indexOf(root);
-  if (rootIdx === -1) return [];
-
-  const result: string[] = [];
-  for (const [degree, categories] of pattern) {
-    const targetIdx = (rootIdx + degree) % chordRoots.length;
-    const targetRoot = chordRoots[targetIdx];
-    const chord = getRandomChord(targetRoot, categories);
-    if (chord) result.push(chord.id);
-  }
-  return result;
-}
-
-// Vibe-specific generation functions
-function generatePostRock(root: string): string[] {
-  const patterns: ProgressionPattern[] = [
-    [[0, ["Major"]], [5, ["Major", "Major 7th"]], [7, ["Major"]], [0, ["Major"]]],
-    [[0, ["Major"]], [5, ["Major"]], [7, ["Major"]], [9, ["Minor"]]],
-    [[0, ["Major"]], [9, ["Minor"]], [5, ["Major"]], [7, ["Major"]]],
-    [[0, ["Major"]], [0, ["Major 7th"]], [5, ["Major"]], [7, ["Major"]]],
-  ];
-  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-  return generateProgressionFromPattern(root, pattern);
-}
-
-function generateIndustrial(root: string): string[] {
-  const patterns: ProgressionPattern[] = [
-    [[0, ["Minor"]], [11, ["Major"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [5, ["Minor"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [10, ["7th"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [5, ["Minor"]], [11, ["7th"]], [0, ["Minor"]]],
-  ];
-  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-  return generateProgressionFromPattern(root, pattern);
-}
-
-function generateNoiseRock(root: string): string[] {
-  const patterns: ProgressionPattern[] = [
-    [[0, ["Minor"]], [5, ["Minor"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [11, ["Major"]], [7, ["Major"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [7, ["Major"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [5, ["Minor"]], [11, ["Major"]], [0, ["Minor"]]],
-  ];
-  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-  return generateProgressionFromPattern(root, pattern);
-}
-
-function generatePostPunk(root: string): string[] {
-  const patterns: ProgressionPattern[] = [
-    [[0, ["Minor"]], [11, ["Minor", "7th"]]],
-    [[0, ["Minor"]], [5, ["Minor"]]],
-    [[9, ["Minor", "Major"]], [11, ["Minor"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [5, ["Minor"]], [11, ["Minor"]]],
-    [[0, ["Minor"]], [7, ["Major"]], [0, ["Minor"]]],
-  ];
-  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-  return generateProgressionFromPattern(root, pattern);
-}
-
-function generateStonerDoom(root: string): string[] {
-  const patterns: ProgressionPattern[] = [
-    [[0, ["Minor"]], [11, ["Minor", "7th"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [5, ["Minor"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [5, ["Minor"]], [11, ["Minor"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [7, ["Minor"]], [0, ["Minor"]]],
-    [[0, ["Minor"]], [11, ["7th"]], [5, ["Minor"]], [0, ["Minor"]]],
-  ];
-  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-  return generateProgressionFromPattern(root, pattern);
-}
-
-export function generateProgression(vibe: VibeType, root: string): string[] {
-  switch (vibe) {
-    case "post-rock":
-      return generatePostRock(root);
-    case "industrial":
-      return generateIndustrial(root);
-    case "noise-rock":
-      return generateNoiseRock(root);
-    case "post-punk":
-      return generatePostPunk(root);
-    case "stoner-doom":
-      return generateStonerDoom(root);
-  }
-}
-
-export function emptyProgression(vibe: VibeType): ProgressionCollection {
-  const tempoMap: Record<VibeType, number> = {
-    "stoner-doom": 60, // Sleep, Kyuss: 50-70 BPM
-    "post-rock": 90, // Russian Circles, Mogwai: 85-95 BPM
-    industrial: 85, // Nine Inch Nails: 80-90 BPM
-    "noise-rock": 105, // Drug Church, Knocked Loose: 95-120 BPM
-    "post-punk": 105, // Gouge Away, Single Mothers: 90-120 BPM
-  };
-
+export function emptyProgression(vibe: VibeType, root = 0): ProgressionCollection {
   return {
     version: 1,
     title: "Untitled progression",
     vibe,
-    defaults: {
-      tempo: tempoMap[vibe],
-      timeSignature: "4/4",
-      intensityLevel: "medium",
-      capoPosition: 0,
-      repetitionCount: 2,
-      susResolution: "major",
-      relativeKey: "minor",
-      inversionMode: "root",
-      arpeggiation: "block",
-      tensionCurve: "ascending",
-    },
-    blocks: [
-      { id: newId(), label: "Section", chordIds: [], modifiers: {} },
-    ],
+    root,
+    defaults: { ...DEFAULT_MODIFIERS, tempo: vibeTempo[vibe] },
+    blocks: [newBlock()],
   };
 }
 
-export function loadProgression(): ProgressionCollection | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const validated = validateCollection(parsed);
-    return validated;
-  } catch {
-    return null;
-  }
+/** Keeps the settings that make sense and drops the rest. */
+export function parseModifiers(value: unknown): Partial<ProgressionModifiers> {
+  if (!isRecord(value)) return {};
+  const valid = Object.entries(value).filter(([key, v]) => {
+    if (key === "tempo") return typeof v === "number" && v >= TEMPO.min && v <= TEMPO.max;
+    if (!Object.hasOwn(settingOptions, key)) return false;
+    const options: readonly unknown[] = settingOptions[key as keyof SettingOptions];
+    return options.includes(v);
+  });
+  return Object.fromEntries(valid);
 }
 
-export function saveProgression(progression: ProgressionCollection): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progression));
-  } catch {
-    // ignore quota / privacy mode
-  }
-}
+const isVibe = (value: unknown): value is VibeType => vibes.some((v) => v === value);
+
+const isRoot = (value: unknown): value is number =>
+  Number.isInteger(value) && Number(value) >= 0 && Number(value) < 12;
 
 export function validateCollection(value: unknown): ProgressionCollection | null {
-  if (!value || typeof value !== "object") return null;
-  const v = value as Record<string, unknown>;
-  if (v.version !== 1) return null;
-  if (typeof v.title !== "string") return null;
-  if (typeof v.vibe !== "string" || !Object.keys(vibeLabels).includes(v.vibe)) return null;
-  if (!Array.isArray(v.blocks)) return null;
-
-  const blocks: ProgressionBlock[] = [];
-  for (const b of v.blocks) {
-    if (!b || typeof b !== "object") return null;
-    const block = b as Record<string, unknown>;
-    if (typeof block.id !== "string") return null;
-    if (typeof block.label !== "string") return null;
-    if (!Array.isArray(block.chordIds)) return null;
-    if (!block.chordIds.every((c) => typeof c === "string")) return null;
-    blocks.push({
-      id: block.id,
-      label: block.label,
-      chordIds: block.chordIds as string[],
-      modifiers: (block.modifiers as Partial<ProgressionModifiers>) || {},
-    });
-  }
-
-  const defaults = (v.defaults as Partial<ProgressionModifiers>) || {};
+  if (!isRecord(value) || value.version !== 1) return null;
+  const { title, vibe, root } = value;
+  if (typeof title !== "string" || !isVibe(vibe)) return null;
+  const blocks = parseSections(value.blocks, (section, raw) => ({
+    ...section,
+    modifiers: parseModifiers(raw.modifiers),
+  }));
+  if (!blocks) return null;
   return {
     version: 1,
-    title: v.title,
-    vibe: v.vibe as VibeType,
+    title,
+    vibe,
+    root: isRoot(root) ? root : 0, // missing from older saves
     blocks,
-    defaults,
+    defaults: parseModifiers(value.defaults),
   };
 }
 
-export function exportProgression(progression: ProgressionCollection): void {
-  const json = JSON.stringify(progression, null, 2);
-  const blob = new Blob([json], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const safe = progression.title
-    .trim()
-    .replace(/[^a-z0-9-_]+/gi, "-")
-    .toLowerCase() || "progression";
-  a.href = url;
-  a.download = `${safe}.chord.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+export const loadProgression = (): ProgressionCollection =>
+  loadDocument(STORAGE_KEY, validateCollection) ?? emptyProgression("post-rock");
 
-export function chordNameById(id: string): string {
-  return chords.find((c) => c.id === id)?.name ?? id;
-}
+export const saveProgression = (progression: ProgressionCollection): void =>
+  saveDocument(STORAGE_KEY, progression);
 
-export function getBlockModifiers(
-  block: ProgressionBlock,
-  defaults: Partial<ProgressionModifiers>
+export const exportProgression = (progression: ProgressionCollection): void =>
+  downloadDocument(progression, "progression");
+
+/** Every setting, taking the first value given: the section's, the shared one, the default. */
+export function resolveModifiers(
+  defaults: Partial<ProgressionModifiers>,
+  own: Partial<ProgressionModifiers> = {},
 ): ProgressionModifiers {
-  return {
-    repetitionCount: block.modifiers.repetitionCount ?? (defaults.repetitionCount as RepetitionCount) ?? 2,
-    capoPosition: block.modifiers.capoPosition ?? (defaults.capoPosition as CapoPosition) ?? 0,
-    susResolution: block.modifiers.susResolution ?? (defaults.susResolution as SusResolution) ?? "major",
-    intensityLevel: block.modifiers.intensityLevel ?? (defaults.intensityLevel as IntensityLevel) ?? "medium",
-    relativeKey: block.modifiers.relativeKey ?? (defaults.relativeKey as RelativeKey) ?? "minor",
-    tempo: block.modifiers.tempo ?? (defaults.tempo as number) ?? 100,
-    timeSignature: block.modifiers.timeSignature ?? (defaults.timeSignature as TimeSignature) ?? "4/4",
-    inversionMode: block.modifiers.inversionMode ?? (defaults.inversionMode as InversionMode) ?? "root",
-    arpeggiation: block.modifiers.arpeggiation ?? (defaults.arpeggiation as ArpeggioPattern) ?? "block",
-    tensionCurve: block.modifiers.tensionCurve ?? (defaults.tensionCurve as TensionCurve) ?? "ascending",
-  };
+  return { ...DEFAULT_MODIFIERS, ...defaults, ...own };
 }
