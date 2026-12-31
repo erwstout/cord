@@ -19,8 +19,10 @@ function spellAbove(root: string, letterSteps: number, semitones: number): strin
   return letter + (diff >= 0 ? "#".repeat(diff) : "b".repeat(-diff));
 }
 
-export function triadNotes(root: string, minor: boolean): [string, string, string] {
-  return [root, spellAbove(root, 2, minor ? 3 : 4), spellAbove(root, 4, 7)];
+// Name the notes of a chord built by skipping every other letter: root, third,
+// fifth and, if there is one, seventh.
+export function stackedNotes(root: string, intervals: number[]): string[] {
+  return intervals.map((semitones, i) => spellAbove(root, 2 * i, semitones));
 }
 
 /** The twelve roots in keyboard order. Black keys carry both spellings. */
